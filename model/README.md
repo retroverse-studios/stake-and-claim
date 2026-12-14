@@ -73,7 +73,7 @@ All of them give each open move a score and take the best. None looks ahead, and
 
 - The three rivals are in the right order, and sharp beats the rusher.
 - 61% of games end with a home taken and the rest go to the count. The average game is 30 turns of the 40.
-- Moving first is worth nothing: the first realm wins 51%.
+- Across all pairings the first realm wins 51%, but see "Is it balanced?" below: with the same player in both seats it wins over 60%.
 
 **Two and four actions a turn do not work yet.**
 
@@ -86,6 +86,30 @@ All of them give each open move a score and take the best. None looks ahead, and
 - Almost every game goes to the count: a home is taken in 9% of games at two actions and 2% at four.
 - Sharp is the weakest of the three, and plain is nearly as good as shrewd.
 - The reason: with several actions, a realm runs out of food and gold before it runs out of actions. The spare actions change little, and nobody saves the gold a home costs. So the extra actions are not yet a real choice.
+
+## Is it balanced?
+
+`python3 balance.py` plays nine players against each other on 150 lands, each from both seats: the five above that score moves, and four with one idea each (grabber: land only; banker: income first; raider: takes the cheapest enemy square; waller: a fort on every border square). About 11,000 games on 2026-12-14 found this.
+
+**What holds up.**
+
+- No one-idea plan wins. Land only wins 7% of its games, income only 16%, forts only 25%, never attacking 32%. The players that mix claiming, building and attacking win 63% to 86%.
+- The three rivals rank in order, and the sharp one loses to nobody.
+- A realm that is behind can come back: the one behind after turn 10 still wins 32% of games, and after turn 20, 22%.
+- Games end both ways: 45% with a home taken, 55% at the count.
+
+**What does not.**
+
+| Problem | The numbers | What it means |
+| --- | --- | --- |
+| Moving first is worth a lot | With the same player in both seats, the first wins 61% to 65% | Against the computer the person moves first, so this makes the game easier. Between two people it is unfair. It comes from the race for the homes: the first realm takes a home twice as often |
+| Forts are hardly worth building | The rivals build a fort in 1% of moves or fewer. The waller, which forts every border square, wins 25% | Defence is weak next to attack. One action of four is close to dead |
+| Explore is hardly used | 0% to 5% of moves | A claim already shows the squares beside it, so there is little left to explore |
+| Games that go to the count are often not close | Decided by 13 squares at the middle; 23% by 2 or fewer | This is across all nine players. It is closer between equals |
+
+An earlier line in this file said moving first was worth nothing (51%). That figure mixed every pairing together, and strong against weak hides the seat. The fair measure is the same player in both seats.
+
+**Tried, for the first move.** A few more food or gold for the second realm changes little (61% falls to about 57%). Giving the second realm two actions in its first turn brings the four players to 53%, 46%, 43% and 40% for the first seat: closer, and a little too far the other way. Nothing is changed in the rules yet.
 
 ## What this cannot say
 
@@ -100,5 +124,6 @@ All of them give each open move a score and take the best. None looks ahead, and
 | `game.py` | The rules. Every number is in `RULES` at the top |
 | `rivals.py` | The six players. Their weights are in `STYLES` |
 | `play.py` | Play at the keyboard |
+| `balance.py` | Nine players, and the questions a designer asks: the first move, one plan beating all, unused actions, coming back |
 | `tourney.py` | The tournament. `--show sharp shrewd --seed 7` prints one game |
 | `test_model.py` | 20 checks. `python3 -m pytest -q` |

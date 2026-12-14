@@ -43,9 +43,11 @@ The first trials between those players showed the first rules did not make a gam
 | Two rivals took one square from each other for twenty turns | A taken square cannot be taken straight back |
 | Nearly every game was a race to the other home, and forts did little | A square costs more to take for each neighbour its owner holds |
 
-Then a tournament: six computer players, three for the game and three only for testing (one careless, one that never attacks, one that only attacks), every pair playing on a hundred lands or more. With one action a turn, the three game rivals ranked in the right order, about six games in ten ended with a home taken, and moving first was worth nothing (the first realm won 51%).
+Then a tournament: six computer players, three for the game and three only for testing (one careless, one that never attacks, one that only attacks), every pair playing on a hundred lands or more. With one action a turn, the three game rivals ranked in the right order, about six games in ten ended with a home taken, and moving first looked to be worth nothing (the first realm won 51%). A later check showed that figure was wrong; see below.
 
 The tournament also turned down one of my own ideas. I had asked for levels with one, two and four actions a turn. With two or four actions, a realm runs out of food and gold before it runs out of actions, almost every game goes to a count of squares, and the cleverest rival stops being the best. That setting is parked until the rules can support it.
+
+Later, after I had played the cartridge and asked whether the rules were balanced, a second set of trials played nine different plans against each other in about 11,000 games. No single plan won: land only, income only and forts only all lost badly. But three faults showed. Moving first is worth much more than the first trials said (the same player wins over 60% from the first seat), forts are hardly worth building, and Explore is rarely the best move. The rules have not been changed for these yet.
 
 I played most of a game of the Python version at the keyboard and it felt good, which is what the numbers cannot say.
 
@@ -112,5 +114,6 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | This page started. The folder put under git, and the web page published with the build playing in the browser |
 | 14 Dec 2026 | I played the first build: it worked, and it was hard to tell how the game was going. A score bar under the board and a line saying what the rival did were added |
 | 14 Dec 2026 | A title screen, which chooses the rival and the land |
+| 14 Dec 2026 | I asked whether the rules are balanced. About 11,000 simulated games between nine plans: no one plan wins, but moving first is worth too much, and forts and Explore are little used |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).
