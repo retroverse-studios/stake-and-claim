@@ -276,6 +276,9 @@ RulesApply
         jmp .used
 .win    ldx RSQ                 ; the home: the game is won
         jsr BoardRd
+        jsr RulesGain
+        ldx RSQ
+        jsr BoardRd
         and #$CF
         ora PB
         jsr BoardWr
@@ -299,6 +302,9 @@ RulesApply
 ; squares beside it are seen.
         SUBROUTINE
 RulesTake
+        ldx RSQ
+        jsr BoardRd
+        jsr RulesGain
         ldx RSQ
         jsr BoardRd
         and #$C3
@@ -335,6 +341,30 @@ RulesTake
         inx
         jsr SeeSq
 .d      rts
+
+; RulesGain: the player gains a square whose byte was A. If it had an owner,
+; that owner has one fewer.
+        SUBROUTINE
+RulesGain
+        and #$30
+        beq .mine
+        lda PLAYER
+        eor #$03
+        clc
+        adc #V_CNT1-1
+        tax
+        jsr BoardRd
+        sec
+        sbc #1
+        jsr BoardWr
+.mine   lda PLAYER
+        clc
+        adc #V_CNT1-1
+        tax
+        jsr BoardRd
+        clc
+        adc #1
+        jmp BoardWr
 
 ; RulesSee9: square RSQ and the eight round it are seen.
         SUBROUTINE

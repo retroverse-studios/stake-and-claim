@@ -117,7 +117,10 @@ RivalStep
         sta MSEL
         cmp #6
         bne .onsq
-        jmp RulesApply          ; end the turn
+        lda #$86                ; end the turn, and say so
+        ldx #V_NOTE
+        jsr BoardWr
+        jmp RulesApply
 .onsq   lda CX                  ; keep where the cursor is
         pha
         lda CY
@@ -142,10 +145,18 @@ RivalStep
         jsr BoardRd
         and #$40
         beq .unseen
-        pla                     ; player 1 can see the square: the cursor stays on it, to show the move
+        lda MSEL                ; player 1 can see the square: the bottom line names it,
+        ora #$C0
+        ldx #V_NOTE
+        jsr BoardWr
+        pla                     ; and the cursor stays on it, to show the move
         pla
         rts
-.unseen pla                     ; player 1 cannot: the cursor goes back, and gives nothing away
+.unseen lda MSEL                ; player 1 cannot: the bottom line says what and not where,
+        ora #$80
+        ldx #V_NOTE
+        jsr BoardWr
+        pla                     ; and the cursor goes back, and gives nothing away
         sta CY
         pla
         sta CX

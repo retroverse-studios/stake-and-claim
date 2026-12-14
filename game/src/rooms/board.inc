@@ -11,9 +11,9 @@
 ;   5  and player 2's, and name the winner
 ;   6  the computer is thinking (rival.inc)
 ;
-; SELECT changes who player 2 is and starts again: the shrewd rival, the
-; sharp, a second person, the plain. The bottom line says which until the
-; stick or the button is touched.
+; RESET goes back to the title screen, where player 2 and the land are
+; chosen. As a game starts the bottom line says which, until the stick or
+; the button is touched.
 ;
 ; Twelve dots are a byte and a half, so squares are drawn two at a time: a
 ; pair is three whole bytes across. Pair p holds squares 2p and 2p+1.
@@ -22,6 +22,7 @@ B_SEED_TICKS    = 12            ; laying out 12 squares
 B_DRAW_TICKS    = 37            ; drawing one pair: 34.4 ticks at most in the look test, and 2 to spare
 B_TEXT_TICKS    = TEXT_TICKS+10 ; half a line of text, and getting it ready
 B_RIVAL_TICKS   = 50            ; the computer's thinking, a square
+B_BAR_TICKS     = 30            ; the bar under the board
 
 ; Called once when the room is entered. The picture is already clear.
         SUBROUTINE
@@ -63,14 +64,21 @@ BoardInit
         sta GOLD
         lda #START_GOLD2
         sta GOLD+1
-        rts
+        lda #1                  ; each realm holds its home
+        ldx #V_CNT1
+        jsr BoardWr
+        inx
+        jsr BoardWr
+        lda #0                  ; and the computer has done nothing yet
+        inx
+        jmp BoardWr
 
 ; BoardAll: draw the whole board again, and its text.
 BoardAll
         lda #0
         sta DP
         sta QN
-        lda #$0F
+        lda #$1F
         sta TD
         rts
 
@@ -79,7 +87,7 @@ BoardAll
 BoardWork
         cmp #0
         bne .units
-        jsr BoardSwitches
+        jsr Switches
         jsr BoardInput
         jsr BoardTick
 .units  lda SEEDN               ; first the opening position, 12 squares a unit
@@ -109,12 +117,22 @@ BoardWork
         cmp #24
         bcs .text
         TIME_LEFT B_DRAW_TICKS
-        bcc .out
-        lda DP
+        bcs .fgo
+        rts
+.fgo    lda DP
         jsr BoardDrawPair
         inc DP
         jmp .draw
-.text   lda MODE                ; then the text, half a line a unit, once the game stands still
+.text   lda TD                  ; then the bar under the board
+        and #$10
+        beq .words
+        TIME_LEFT B_BAR_TICKS
+        bcc .out
+        lda TD
+        and #$EF
+        sta TD
+        jsr BoardBar
+.words  lda MODE                ; then the text, half a line a unit, once the game stands still
         cmp #2
         beq .out
         cmp #4
@@ -126,7 +144,7 @@ BoardWork
         TIME_LEFT B_TEXT_TICKS
         bcc .out
         FART TextUnit
-        jmp .text
+        jmp .words
 .rival  lda MODE                ; and then the computer thinks, a square each time
         cmp #6
         bne .out
@@ -144,26 +162,6 @@ BoardWork
 .tap    jsr BoardTap
         jmp BoardAll
 .out    rts
-
-; The console's switches. TV type: colour is light on black, black and white
-; is ink on paper. Left difficulty: B is scanlines, A is flicker.
-        SUBROUTINE
-BoardSwitches
-        lda SWCHB
-        and #$40
-        sta flicker
-        lda SWCHB
-        and #$08
-        beq .bw
-        lda #$00
-        ldx #LAMP
-        bne .set
-.bw     lda #PAPER
-        ldx #INK
-.set    sta COLUBK
-        stx COLUP0
-        stx COLUP1
-        rts
 
 ; The cursor blinks, and a sound ends.
         SUBROUTINE
@@ -208,41 +206,12 @@ BoardInput
         bcs .go
 .done   rts
 .go     lda btnNew
-        and #$01                ; RESET: a new game
+        and #$01                ; RESET
         beq .noreset
-        lda RND                 ; on another land: 1 to 16 further on, by when RESET was pressed
-        eor BLINK
-        and #$0F
-        clc
-        adc #1
-        asl
-        asl
-        clc
-        adc SET
-        and #$7C
-        sta TMP
-        lda SET
-        and #$03
-        ora TMP
-        sta SET
-        lda #ROOM_BOARD
+        lda #ROOM_TITLE         ; back to the title screen, with its choices as they were
         sta nextroom
         rts
 .noreset
-        lda btnNew
-        and #$02                ; SELECT: the next kind of player 2, and a new game
-        beq .nosel
-        lda SET                 ; on the same land
-        and #$7C
-        sta TMP
-        inc SET
-        lda SET
-        and #$03
-        ora TMP
-        sta SET
-        lda #ROOM_BOARD
-        sta nextroom
-        rts
 .nosel  lda MODE
         bne .notbrowse
         jmp .browse
@@ -316,6 +285,9 @@ BoardInput
         lda SET
         and #$7F
         sta SET
+        lda #0                  ; and what the computer did
+        ldx #V_NOTE
+        jsr BoardWr
 .quiet  lda btnNew
         bpl .stick
         FAR RulesOpen           ; fire: what can be done here?
@@ -393,6 +365,55 @@ BoardAlarm
         lda #8
         sta AUDV0
         rts
+
+; BoardBar: the bar under the board. Player 1's squares grow from the left,
+; solid, two dots a square. Player 2's grow from the right, every other dot,
+; as the broken border of their squares is. The dark between is land nobody
+; holds. A byte of the picture is four squares wide.
+        SUBROUTINE
+BoardBar
+        ldx #V_CNT1
+        jsr BoardRd
+        sta R1
+        inx
+        jsr BoardRd
+        sta R2
+        ldx #0
+.l      ldy #4                  ; from the left: up to four squares a byte
+        lda R1
+        cmp #4
+        bcs .lfull
+        tay
+.lfull  lda BarL,y
+        sta pbuf,x
+        sty TMP
+        lda R1
+        sec
+        sbc TMP
+        sta R1
+        inx
+        cpx #12
+        bne .l
+        ldx #11
+.r      ldy #4                  ; and from the right
+        lda R2
+        cmp #4
+        bcs .rfull
+        tay
+.rfull  lda BarR,y
+        ora pbuf,x
+        sta pbuf,x
+        sty TMP
+        lda R2
+        sec
+        sbc TMP
+        sta R2
+        dex
+        bpl .r
+        jmp PutBar
+
+BarL    .byte $00, $C0, $F0, $FC, $FF
+BarR    .byte $00, $01, $05, $15, $55
 
 ; BoardTile: A = the tile square X shows. Land not yet seen is hidden until
 ; the game is over.

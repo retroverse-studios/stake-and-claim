@@ -33,6 +33,47 @@ PutSquares
         sta $3F
         rts
 
+; Switches: the console's switches, for the title and the board. TV type: colour is light on black, black and white
+; is ink on paper. Left difficulty: B is scanlines, A is flicker.
+        SUBROUTINE
+Switches
+        lda SWCHB
+        and #$40
+        sta flicker
+        lda SWCHB
+        and #$08
+        beq .bw
+        lda #$00
+        ldx #LAMP
+        bne .set
+.bw     lda #PAPER
+        ldx #INK
+.set    sta COLUBK
+        stx COLUP0
+        stx COLUP1
+        rts
+
+; PutBar: the 12 bytes in pbuf across the picture, on the two rows under the
+; board (61 and 62; the kernel counts them 18 and 17).
+        SUBROUTINE
+PutBar  lda #RAM_PIC
+        sta $3E
+        ldx #11
+.col    lda ColWLo,x
+        sta wp
+        lda ColWHi,x
+        sta wp+1
+        ldy #18
+        lda pbuf,x
+        sta (wp),y
+        dey
+        sta (wp),y
+        dex
+        bpl .col
+        lda curslice
+        sta $3F
+        rts
+
 ; BoardRd: A = square X of the board. BoardWr: A to square X. X is under
 ; 48, so neither index crosses a page. Both keep X.
         SUBROUTINE

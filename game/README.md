@@ -4,6 +4,8 @@ Stake & Claim on the lab kit, in the look Michael chose on 2026-12-14: one colou
 
 The whole of the rules runs on the cartridge. You play against the computer at one of three levels, or against a second person with the joystick passed between you.
 
+![The title screen](shots/title.png)
+
 ![The menu open on a square](shots/menu.png)
 
 ## Play it
@@ -20,10 +22,25 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 | --- | --- |
 | Stick | Moves the cursor. In the menu, up and down choose and left or right goes back |
 | Fire | Opens the menu for the cursor's square. In the menu, does what the bottom line says |
-| SELECT | Changes who player 2 is, and starts again on the same land |
-| RESET | A new game on another land |
+| SELECT | On the title screen, the next player 2 |
+| RESET | Back to the title screen, with its choices as they were |
 | Left difficulty | B scanlines, A flicker (how the kit draws its picture) |
 | TV type | Colour: light on black. Black and white: ink on paper |
+
+## The title screen
+
+The cartridge starts here. Up and down choose a line, left and right change it, and fire starts the game.
+
+| Line | Choices |
+| --- | --- |
+| PLAYER 2 | PLAIN RIVAL, SHREWD RIVAL, SHARP RIVAL or A PERSON. SELECT steps through them too |
+| LAND | 01 to 32. Left from 01 goes round to 32 |
+
+Under the name is a row of the game's own squares: your realm on the left with a solid border, player 2's on the right with a broken one.
+
+## The bar under the board
+
+Between the board and the text is a thin bar. Your squares grow in from the left as a solid line. Player 2's grow in from the right as a dotted line, like the broken border of their squares. Each square is two dots, and the dark between the two lines is land nobody holds. If the game goes to the count, the longer line wins. Both lines are short when a game starts, at one square each.
 
 ## A turn
 
@@ -44,16 +61,16 @@ You get one action a turn.
 
 ## Player 2
 
-As a game starts the bottom line says who player 2 is and which land this is, for example `RIVAL SHREWD  LAND 07`. SELECT steps through:
+As a game starts the bottom line says who player 2 is and which land this is, for example `RIVAL SHREWD  LAND 07`, until you touch the stick.
 
-| Bottom line | Player 2 |
+| Title screen | Player 2 |
 | --- | --- |
-| RIVAL SHREWD | The computer, middling. This is what the cartridge starts with |
-| RIVAL SHARP | The computer at its best. It guards its home's edges, and saves up to take yours |
-| TWO PLAYERS | A second person. After each turn the cursor goes to the other home and the stick is theirs |
-| RIVAL PLAIN | The computer at its easiest: more chance in what it picks, and less push towards you |
+| PLAIN RIVAL | The computer at its easiest: more chance in what it picks, and less push towards you |
+| SHREWD RIVAL | The computer, middling. This is what the cartridge starts with |
+| SHARP RIVAL | The computer at its best. It guards its home's edges, and saves up to take yours |
+| A PERSON | A second person. After each turn the cursor goes to the other home and the stick is theirs |
 
-The computer thinks for about two thirds of a second. If it moved on a square you can see, the cursor jumps there to show you. If you cannot see the square, the cursor stays put and gives nothing away. It does not look ahead. It gives every move open to it a score and makes the best. It uses only what its own realm has seen and the two stores, and it pays the same prices you do.
+The computer thinks for about two thirds of a second. When it has moved, the bottom line says what it did, until you touch the stick or the button: `P2 CLAIMED  LAND AT F2`, `P2 BUILT    FORT AT G3`, `P2 SEIZED   LAND AT B5`, `P2 EXPLORED` or `P2 WAITED`. If it moved on a square you can see, the cursor jumps there too. If you cannot see the square, the line says what and not where (`P2 CLAIMED  OUT OF SIGHT`), and the cursor stays put. It does not look ahead. It gives every move open to it a score and makes the best. It uses only what its own realm has seen and the two stores, and it pays the same prices you do.
 
 Against the computer each side sees only its own part of the land. With two people both see the same.
 
@@ -61,7 +78,7 @@ When the computer takes one of your squares you hear a low buzz instead of the t
 
 ## The lands
 
-The cartridge holds 32 lands. Each is the model's land for one number, so the bottom half is the top half turned round and neither side starts better off. The cartridge starts on land 1, the one the look tests drew. RESET moves on by 1 to 16 lands, by the moment you press it. SELECT keeps the land, so you can try the same one against another rival.
+The cartridge holds 32 lands, chosen by number on the title screen. Each is the model's land for one number, so the bottom half is the top half turned round and neither side starts better off. Land 1 is the one the look tests drew. RESET goes back to the title with the same land and player 2, so you can play a land again or try it against another rival.
 
 Everything costs more as a realm grows. A square is dearer to take if it is wood, has a fort, is the home, or has its owner's squares beside it. A square taken by force cannot be taken straight back. `../model/README.md` has every number.
 
@@ -69,10 +86,7 @@ Take the other home and you win at once. Otherwise the game ends after 40 turns 
 
 ## What is not here yet
 
-- **A title screen.** The setting is one line at the bottom of the board for now.
-- **Anything to show what the computer just did** beyond the cursor's jump.
 - **More than one action a turn.** The model showed two and four actions do not play well yet.
-- **A way to choose a land** by its number.
 - **Sound** beyond a tap and a buzz, and anything to mark the end of the game but the words.
 
 ## How it is made
@@ -80,6 +94,7 @@ Take the other home and you win at once. Otherwise the game ends after 40 turns 
 | File | What |
 | --- | --- |
 | `src/main.asm` | The cartridge's layout and variables |
+| `src/rooms/title.inc` | The title screen |
 | `src/rooms/board.inc` | The picture, the cursor, the stick and the menu |
 | `src/rooms/rules.inc` | The rules: what the menu may offer, and what each choice does |
 | `src/rooms/rival.inc` | The computer's player |
@@ -93,20 +108,22 @@ The cartridge is 32K of the kit's kind (3E) for now, and most of that is empty: 
 
 ## What has been checked
 
-`make test` passes, 33 checks, in the kit's cycle-exact 6507. Every move is made on the cartridge with the stick and the button, and each game is on the land RESET chose.
+`make test` passes, 39 checks, in the kit's cycle-exact 6507. Every move is made on the cartridge with the stick and the button.
 
-- **Two people.** Five whole games, 344 moves, chosen for both sides by the model's players. After every move the cartridge's board, both stores, the turn and the player are the model's.
-- **Against the computer.** Eight whole games at the three levels, with the model's players as player 1. The computer made 221 moves, and each was the move `tools/rival.py` makes with the same dice. It took 41 or 42 frames over each, 0.7 seconds.
-- **The menu.** 1,352 menus opened in the two-player games alone. Each offered what the model allows on that square and nothing else.
-- **Picture and text.** In one game of each kind the picture is the model's dot for dot after every move, and so are both lines of text and every price.
-- **The lands.** All 32 are laid out as the model draws them. The games were played on 11 different ones.
-- The games ended all three ways: a home taken, squares counted, stores counted.
-- 52,147 frames, every one 262 lines, with no stray reads or writes.
+- **The title screen.** Its picture is the model's dot for dot. SELECT and the stick step through every choice, and the land goes round from 32 to 01. Fire starts the game that was chosen. RESET in a game comes back with the choices as they were.
+- **Two people.** Five whole games, 311 moves, chosen for both sides by the model's players. After every move the cartridge's board, both stores, the turn, the player and each side's count of squares are the model's.
+- **Against the computer.** Eight whole games at the three levels, with the model's players as player 1. The computer made 239 moves, and each was the move `tools/rival.py` makes with the same dice. It took 42 frames over each, 0.7 seconds.
+- **What the computer did.** After each of its moves the cartridge kept the right note of it, 234 times. The bottom line's words were read after every move of one game and every fifth move of the rest, and were the model's each time.
+- **The menu.** 1,127 menus opened in the two-player games alone. Each offered what the model allows on that square and nothing else.
+- **Picture and text.** In one game of each kind the picture is the model's dot for dot after every move, the bar under the board included, and so are both lines of text and every price.
+- **The lands.** All 32 are laid out as the model draws them. The games were played on 13 different ones.
+- The games ended all three ways: a home taken, squares counted, stores counted (one of those a draw).
+- 48,612 frames, every one 262 lines, with no stray reads or writes.
 
 The buzz when the computer takes a square is not checked by any test.
 
 `python3 tools/rival.py` plays the Python twin against the model's own players on 60 lands each. Its shrewd and sharp levels do about as well as the model's (55% and 57% against their namesakes). Its plain level is weaker than the model's plain (37%), because it leaves more to chance.
 
-The atari-2600 checker's emulator ran it too, through turns against the computer and a RESET onto another land. It counts one frame of 260 lines as the cartridge starts (frame 51), and counts the same frame for the look test, so that comes from the kit's start and not from the game.
+The atari-2600 checker's emulator ran it too, from the title through turns against the computer. It counts one frame of 260 lines as the cartridge starts (frame 51), and counts the same frame for the look test, so that comes from the kit's start and not from the game.
 
-Playing this build against the computer, in Stella and in the browser, is the next step. A run from a cartridge on a real console comes after that.
+Michael played the first build on 2026-12-14. It worked, and he found it hard to tell how the game was going. The bar under the board and the line that says what the computer did were added for that. A run from a cartridge on a real console is still to come.

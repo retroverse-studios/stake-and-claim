@@ -183,7 +183,7 @@ TextBotL
         tax
         jmp TextMenu
 .square bit SET
-        bpl .named
+        bpl .note
         lda SET                 ; who player 2 is: times 12
         and #$03
         sta R1
@@ -194,6 +194,19 @@ TextBotL
         adc #W_SET
         tax
         jmp TextWord
+.note   ldx #V_NOTE             ; what the computer just did: times 12
+        jsr BoardRd
+        cmp #0
+        beq .named
+        and #$07
+        sta R1
+        asl
+        adc R1
+        asl
+        asl
+        adc #M_NOTE
+        tax
+        jmp TextMenu
 .named  clc                     ; the square's name and its land
         lda CX
         adc #"A"
@@ -254,7 +267,7 @@ TextBotR
         jmp TextNum
 .done   rts
 .square bit SET
-        bpl .named
+        bpl .note
         ldx #W_USE              ; and which land
         jsr TextWord
         lda SET
@@ -265,6 +278,46 @@ TextBotR
         adc #1
         ldx #7
         jmp TextNum
+.note   ldx #V_NOTE             ; where the computer did it, if player 1 can see there
+        jsr BoardRd
+        cmp #0
+        beq .named
+        sta R1
+        and #$07
+        beq .blank              ; it explored,
+        cmp #6
+        beq .blank              ; or let its turn go
+        bit R1
+        bvc .hid
+        sec
+        sbc #1                  ; times 8
+        asl
+        asl
+        asl
+        tax
+        ldy #0
+.n8     lda Note8,x
+        sta TB,y
+        inx
+        iny
+        cpy #8
+        bne .n8
+        clc                     ; the cursor is on the square
+        lda CX
+        adc #"A"
+        sta TB+8
+        clc
+        lda CY
+        adc #"1"
+        sta TB+9
+        lda #" "
+        sta TB+10
+        sta TB+11
+        rts
+.hid    ldx #W_SIGHT
+        jmp TextWord
+.blank  ldx #W_BLANK
+        jmp TextWord
 .named  jsr TextCur
         jsr BoardRd
         sta R1
@@ -333,6 +386,7 @@ W_SQS   = 108
 W_SEEN  = 120
 W_SET   = 132
 W_USE   = 180
+W_SIGHT = 192
 Words   .byte "P1   FOOD 00"
         .byte " GOLD 00 T00"
         .byte "P1 WINS     "
@@ -349,11 +403,13 @@ Words   .byte "P1   FOOD 00"
         .byte "TWO PLAYERS "
         .byte "RIVAL PLAIN "
         .byte "  LAND 00   "
+        .byte "OUT OF SIGHT"
 
 M_FOOD  = 96
 M_GOLD  = 108
 M_FREE  = 120
 M_NONE  = 132
+M_NOTE  = 144
 Menu    .byte "> EXPLORE   "
         .byte "> CLAIM     "
         .byte "> FARM      "
@@ -366,6 +422,19 @@ Menu    .byte "> EXPLORE   "
         .byte "  00 GOLD   "
         .byte "  FREE      "
         .byte "            "
+        .byte "P2 EXPLORED "           ; what the computer just did, by its choice
+        .byte "P2 CLAIMED  "
+        .byte "P2 BUILT    "
+        .byte "P2 BUILT    "
+        .byte "P2 BUILT    "
+        .byte "P2 SEIZED   "
+        .byte "P2 WAITED   "
+
+Note8   .byte "LAND AT "               ; and where, for choices 1 to 5
+        .byte "FARM AT "
+        .byte "MINE AT "
+        .byte "FORT AT "
+        .byte "LAND AT "
 
 Land8   .byte "PLAIN   "
         .byte "HILL    "

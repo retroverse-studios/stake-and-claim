@@ -65,13 +65,15 @@ The look test also changed the design: squares went from 12 dots by 12 to 12 by 
 
 The cartridge build has every rule written twice: once in assembly and once in Python. A test plays whole games on the cartridge, in an emulator with no window, and after every move compares the board, the stores and the menus with the Python version. Each frame must also be exactly 262 television lines, or a real set would roll.
 
-It went in three steps, each started by me saying "continue" after reading what the last one had done.
+It has gone in five steps so far. Each started with me reading what the last one had done, or playing it, and saying to go on.
 
 1. **Two people passing one joystick.** All the rules, and no rival.
 2. **The computer rival at three levels.** On the cartridge it gives each possible move a score and takes the best, one square of thinking at a time, and answers in under a second. It has a Python twin, down to the dice, and the test checks that the two choose the same move every time. Trials between the cartridge's rivals and the first Python ones showed the three levels still rank in order.
-3. **32 lands and a warning sound.** RESET starts a game on another land. A low buzz plays when the rival takes one of your squares.
+3. **32 lands and a warning sound.** A low buzz plays when the rival takes one of your squares.
+4. **A score bar and the rival's line**, after I played it. See "Playing it" below.
+5. **A title screen.** The name in big letters over a row of the game's own squares. It chooses the rival and the land by number, and RESET comes back to it.
 
-The test has 33 checks today. In its last run the computer made 221 moves, each one its twin's, across 52,147 frames, all the right length.
+The test has 39 checks today. In its last run the computer made 239 moves, each one its twin's, across 48,612 frames, all the right length.
 
 Some of what the building and testing turned up:
 
@@ -84,11 +86,18 @@ Some of what the building and testing turned up:
 
 I check the work by playing it. I do not review the code line by line; the automated checks above do that job.
 
-So far I have played the Python version and compared the three look tests. Playing the cartridge build against the computer, and saying how each level of rival feels, is the next step. Running it from a cartridge on a real Atari 2600 comes after that.
+I played the Python version first, and compared the three look tests.
+
+Then I played the first cartridge build. It worked, and I said it was hard to tell how the game was going. Two things were added for that:
+
+- **A bar under the board.** My squares grow in from the left as a solid line and the rival's from the right as a dotted one. It is the score, readable at a glance.
+- **A line that says what the rival did.** After its move the bottom line reads, for example, `P2 CLAIMED  LAND AT F2`. If the move was on land I have not explored, it says what and not where: `P2 CLAIMED  OUT OF SIGHT`.
+
+Running it from a cartridge on a real Atari 2600 is still to come.
 
 ## What is still open
 
-There is no title screen and no manual. The sign of what the computer just did needs to be clearer. Open questions include whether fights should have chance in them, whether hidden land earns its place and whether the land is called Marchland. Every price in the game is a first guess until more games have been played by a person.
+There is no manual. Open questions include whether fights should have chance in them, whether hidden land earns its place and whether the land is called Marchland. Every price in the game is a first guess until more games have been played by a person.
 
 ## Log
 
@@ -101,5 +110,7 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | Three look tests. Chose fine detail in one colour with text lines |
 | 14 Dec 2026 | Cartridge build: two players, then the rival at three levels, then 32 lands and a buzz. 33 checks pass |
 | 14 Dec 2026 | This page started. The folder put under git, and the web page published with the build playing in the browser |
+| 14 Dec 2026 | I played the first build: it worked, and it was hard to tell how the game was going. A score bar under the board and a line saying what the rival did were added |
+| 14 Dec 2026 | A title screen, which chooses the rival and the land |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

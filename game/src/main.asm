@@ -6,9 +6,10 @@
         processor 6502
 
 SLICES          = 16            ; 32K. Each slice is 2K; the last is the kit's fixed slice
-SL_MENU         = 0             ; room 0: the board, its picture and the controls
+SL_MENU         = 0             ; room 1: the board, its picture and the controls
 SL_RULES        = 1             ; the rules and the computer's player, reached through FAR
 SL_TEXT         = 2             ; the text, reached through FART
+SL_TITLE        = 3             ; room 0: the title screen
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
@@ -19,7 +20,8 @@ KIT_DISPLAY_SWITCH  = 1         ; the left difficulty switch chooses scanlines o
 
         include "kit_defs.inc"
 
-ROOM_BOARD      = 0
+ROOM_TITLE      = 0
+ROOM_BOARD      = 1
 RAM_BOARD       = 1             ; the RAM bank that holds the board, a byte a square
 NSQUARES        = 48
 HOME1           = 40            ; the home squares: A6, player 1's, and H1, player 2's
@@ -43,6 +45,11 @@ V_BACT          = 49            ; and what to do there. 6: end the turn
 V_ETAX          = 50            ; what player 1 pays on top for everything
 V_DIFF          = 51            ; gold a turn less food a turn, held to 9 either way
 V_SAVE          = 52            ; 1: saving up to take player 1's home
+; And the game keeps these there.
+V_CNT1          = 53            ; how many squares player 1 holds
+V_CNT2          = 54            ; and player 2
+V_NOTE          = 55            ; what the computer just did, for the bottom line. 0: nothing to say.
+                                ; Bits 0-2 the choice, bit 6 player 1 can see the square, bit 7 set
 
 ; Variables.
         org ROOMZP
@@ -127,8 +134,14 @@ RS      = pbuf+22               ; a score being made
         include "rooms/seed.inc"
         ECHO "slice 2, the text:", [$F800 - *]d, "bytes free"
 
-        org 3 * $800
+        org SL_TITLE * $800
         rorg $F000
-        ds (SLICES - 4) * $800, $FF
+        include "rooms/title.inc"
+        include "titlepic.inc"
+        ECHO "slice 3, the title:", [$F800 - *]d, "bytes free"
+
+        org 4 * $800
+        rorg $F000
+        ds (SLICES - 5) * $800, $FF
 
         include "kit_fixed.inc"

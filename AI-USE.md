@@ -4,7 +4,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 ## Where the project is
 
-*Stake & Claim* is a brief, the rules written in Python, three look tests, a first build of the game, a web page where that build plays in the browser, and one painting. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. There is no title screen and no manual yet.
+*Stake & Claim* is a brief, the rules written in Python, three look tests, a first build of the game, a web page where that build plays in the browser, and one painting. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. It has a title screen, where the rival and the land are chosen. There is no manual yet.
 
 ## What generative AI models did
 
@@ -33,10 +33,10 @@ The image model and the programs that run it, which other people made. The lab k
 
 ## How the work is checked
 
-- I play the builds: in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, early in the build and again when it is finished. I also have an UnoCart and a Wi-Fi cartridge and plan to test on those. So far, I played most of a game of the Python version at the keyboard on 2026-12-14 and it felt good, and I looked at the three look tests and chose between them. Playing the cartridge build against the computer is the next step.
+- I play the builds: in Stella, in the browser, and from a Harmony cartridge on a real Atari 2600, early in the build and again when it is finished. I also have an UnoCart and a Wi-Fi cartridge and plan to test on those. So far, I played most of a game of the Python version at the keyboard on 2026-12-14 and it felt good, and I looked at the three look tests and chose between them. I played the first cartridge build the same day. It worked, and I found it hard to tell how the game was going, so a score bar under the board and a line that says what the rival did were added.
 - I check the work by playing it. I do not review the code line by line; the automated checks below do that job.
 - The Python model has 20 checks of its own, among them that no computer player uses land its realm has not seen. A tournament plays every pair of computer players on a hundred lands or more, and its results changed the rules three times.
-- The game is run in a cycle-exact model of the 6507 with a script at the joystick, beside the same rules in Python. Whole games are played, with two people and against the computer at each level. After every move the cartridge must agree with the model on the board, both stores, the turn and the menu. Every move the computer makes must be the move its Python copy makes with the same dice. All 32 lands must be laid out as the model draws them. Every frame must be 262 TV lines, and no read or write may stray. There are 33 checks.
+- The game is run in a cycle-exact model of the 6507 with a script at the joystick, beside the same rules in Python. Whole games are played, with two people and against the computer at each level. After every move the cartridge must agree with the model on the board, both stores, the turn and the menu. Every move the computer makes must be the move its Python copy makes with the same dice. All 32 lands must be laid out as the model draws them. The title screen's picture and choices, the score bar, and the line that says what the computer did are checked against the model too. Every frame must be 262 TV lines, and no read or write may stray. There are 39 checks.
 - Each look test has a test of its own that compares its picture with a model.
 - The web page was opened in Chrome with no window by a script ([`tools/check_page.py`](tools/check_page.py)), which switched the game on and saved a picture. The picture showed the game's opening board running in the page. Nothing was pressed in that check.
 

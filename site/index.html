@@ -74,7 +74,7 @@ h3:first-child { margin-top:0; }
 .screen canvas { width:100%; height:100%; display:block; }
 .cover { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:flex-end;
          gap:.7rem; padding:1.2rem; text-align:center;
-         background:#000 url(assets/start.png) center/contain no-repeat; image-rendering:pixelated; }
+         background:#000 url(assets/title.png) center/contain no-repeat; image-rendering:pixelated; }
 .cover[hidden] { display:none; }
 .small { font-size:.95rem; color:var(--soft); }
 .cover .small { background:rgba(0,0,0,.75); padding:.1rem .5rem; color:var(--ink); }
@@ -115,7 +115,7 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
 
 <section class="hero" style="padding:0">
   <div class="wrap">
-    <div class="stamp">First build</div>
+    <div class="stamp">Early build</div>
     <h1>Stake <i>&amp;</i> Claim</h1>
     <p class="lede">A small strategy game for the Atari 2600. Two realms start in opposite corners of one land and grow towards each other, a square at a time. The whole land is on one screen, and the rival plans against you.</p>
     <div class="buttons">
@@ -128,8 +128,8 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
 <div class="wrap">
 
 <section id="play">
-  <h2>Play the first build</h2>
-  <p class="sub">This is an early build, running in a 2600 emulator in your browser. It has all the rules and the computer rival. It has no title screen yet, and every price in it is a first guess.</p>
+  <h2>Play the early build</h2>
+  <p class="sub">This is an early build, running in a 2600 emulator in your browser. It has all the rules and the computer rival. Every price in it is a first guess, and it may change after more play.</p>
   <div class="player">
     <div class="screen" id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space.">
       <canvas id="tv"></canvas>
@@ -141,10 +141,10 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
     <div>
       <h3>Controls</h3>
       <table class="controls">
-        <tr><td>Arrows</td><td>Move the cursor. In the menu, up and down choose, and left or right goes back</td></tr>
-        <tr><td><kbd>Space</kbd></td><td>Fire: open the menu for the square under the cursor. In the menu, do what the bottom line says</td></tr>
-        <tr><td>SELECT</td><td>Change who player 2 is, and start again on the same land</td></tr>
-        <tr><td>RESET</td><td>A new game on another land</td></tr>
+        <tr><td>Arrows</td><td>On the title, up and down choose a line and left and right change it. In the game, move the cursor. In the menu, up and down choose, and left or right goes back</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Fire: start the game from the title. In the game, open the menu for the square under the cursor. In the menu, do what the bottom line says</td></tr>
+        <tr><td>SELECT</td><td>On the title, the next player 2</td></tr>
+        <tr><td>RESET</td><td>Back to the title</td></tr>
       </table>
       <h3>Console</h3>
       <div class="switches" role="group" aria-label="Console switches">
@@ -154,14 +154,14 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
         <button class="btn" id="sound" type="button">Sound on</button>
       </div>
       <h3>The game</h3>
-      <p class="small">You are player 1, in the bottom left, with a solid border round your squares. The rival is in the top right, with a broken border. Dotted squares are land you have not seen. The top line shows whose turn it is, food, gold and the turn. Move to a square and press fire: the menu offers only what you can do there and can pay for. You get one action a turn. Take the rival's home and you win at once. If nobody has after 40 turns each, the realm with more squares wins. A gamepad works too.</p>
+      <p class="small">You are player 1, in the bottom left, with a solid border round your squares. The rival is in the top right, with a broken border. Dotted squares are land you have not seen. The top line shows whose turn it is, food, gold and the turn. The thin bar under the board is the score: your squares grow in from the left as a solid line, the rival's from the right as a dotted one. After the rival moves, the bottom line says what it did. Move to a square and press fire: the menu offers only what you can do there and can pay for. You get one action a turn. Take the rival's home and you win at once. If nobody has after 40 turns each, the realm with more squares wins. A gamepad works too.</p>
       <p class="small">The ROM is 32K, cartridge type 3E, and plays in Stella. <a href="https://github.com/retroverse-studios/stake-and-claim/blob/main/game/README.md">The build's own page</a> has the rest.</p>
     </div>
   </div>
   <div class="shots">
+    <figure><img src="assets/title.png" alt="The title screen: STAKE &amp; CLAIM in big letters over a row of small squares, then PLAYER 2 SHREWD RIVAL, LAND 03 and PRESS FIRE TO PLAY" loading="lazy"><figcaption>The title. Choose player 2 and one of 32 lands.</figcaption></figure>
     <figure><img src="assets/start.png" alt="A board of 8 squares by 6 in one colour. Most squares are dotted. A home with a solid border is in the bottom left corner. Under the board, two lines of text" loading="lazy"><figcaption>The start. Most of the land is hidden.</figcaption></figure>
-    <figure><img src="assets/menu.png" alt="The same board with the bottom line of text reading CLAIM and a price in food" loading="lazy"><figcaption>The menu, on the bottom line, with the price.</figcaption></figure>
-    <figure><img src="assets/after-rival.png" alt="The board after the computer's move, with the cursor on the square it took" loading="lazy"><figcaption>After the rival has moved.</figcaption></figure>
+    <figure><img src="assets/after-rival.png" alt="The board after the computer's move. A thin bar under the board has a short solid line at the left and a short dotted line at the right. The bottom line reads P2 CLAIMED OUT OF SIGHT" loading="lazy"><figcaption>After the rival has moved. The bottom line says what it did.</figcaption></figure>
   </div>
 </section>
 
@@ -193,7 +193,7 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
     <div class="card"><b>Shrewd</b><em>The cartridge starts here</em><p>Takes the best-scoring move every time.</p></div>
     <div class="card"><b>Sharp</b><em>Hardest</em><p>Guards the edges of its home, forts a square you can afford to take, and saves up for yours.</p></div>
   </div>
-  <p class="sub" style="margin-top:1.2rem">Or play a second person, with the joystick passed between you. The cartridge holds 32 lands. On each, the bottom half is the top half turned round, so neither side starts better off.</p>
+  <p class="sub" style="margin-top:1.2rem">Or play a second person, with the joystick passed between you. The cartridge holds 32 lands, chosen by number on the title screen. On each, the bottom half is the top half turned round, so neither side starts better off.</p>
 </section>
 
 <section id="made" class="prose">

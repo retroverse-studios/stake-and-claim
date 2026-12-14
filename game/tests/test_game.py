@@ -46,6 +46,8 @@ class Table:
         self.land = 0           # on its first land
         self.lands = []         # the lands RESET chose
         self.think = []         # frames the computer took over each move
+        self.notes = 0          # times the bottom line had the computer's move to tell
+        self.said = set()       # and what it said, when the words were read
         self.new()
 
     def new(self, level=None):
@@ -79,6 +81,10 @@ class Table:
         want = (g.food[1], g.food[2], g.gold[1], g.gold[2])
         if got != want:
             self.say("%s: the stores are %s, not %s" % (what, got, want))
+        ram = self.lab.m.e3ram[RAM_BOARD]
+        if (ram[53], ram[54]) != (g.count(1), g.count(2)):
+            self.say("%s: the cartridge counts %d and %d squares, not %d and %d"
+                     % (what, ram[53], ram[54], g.count(1), g.count(2)))
         if g.winner is None:
             got = (self.z("TURN"), self.z("PLAYER"), self.z("MODE"))
             want = (g.turn, g.player, mode)
@@ -180,18 +186,29 @@ class Table:
         shown = move[0] != M.PASS and g.seen[1][move[2]][move[1]]
         if self.cur() != ((move[1], move[2]) if shown else was):
             self.say("the cursor is on %s after the computer's %s" % (self.cur(), M.move_text(g, move)))
+        if g.winner is None:
+            self.notes += 1
+            if lab.m.e3ram[RAM_BOARD][55] != gen.note_byte(move, shown):
+                self.say("the note of the computer's %s is $%02X, not $%02X"
+                         % (M.move_text(g, move), lab.m.e3ram[RAM_BOARD][55], gen.note_byte(move, shown)))
+            if look or self.notes % 5 == 0:     # the words: always in the game that looks, and now and then in the rest
+                lab.frames(12)
+                if lab.text(72, FONT) != gen.note_text(move, shown):
+                    self.say("the bottom line is %r after the computer's move, not %r"
+                             % (lab.text(72, FONT), gen.note_text(move, shown)))
+                self.said.add(gen.note_text(move, shown).strip())
         if look:
             lab.frames(50)
-            self.same_picture("after the computer's move")
+            self.same_picture("after the computer's move", note=(move, shown))
         return not self.wrong
 
-    def same_picture(self, what, notice=None):
+    def same_picture(self, what, notice=None, note=None):
         g = self.g
         b = gen.board_bytes(g)
         cx, cy = self.cur()
         c = cy * 8 + cx
         over = g.winner is not None
-        want = B.render(b, not over, skip={c})
+        want = B.render(b, not over, skip={c}) | gen.bar_dots(g)
         x0, y0 = cx * 12, cy * 10
         got = {p for p in self.lab.picture() if p[1] < 64
                and not (x0 <= p[0] < x0 + 12 and y0 <= p[1] < y0 + 10)}
@@ -203,6 +220,8 @@ class Table:
         if top != gen.status_text(g):
             self.say("%s: the top line is %r, not %r" % (what, top, gen.status_text(g)))
         want = gen.square_text(b[c], c) if notice is None else gen.setting_text(notice)
+        if note is not None and g.winner is None:
+            want = gen.note_text(*note)
         if bottom != want:
             self.say("%s: the bottom line is %r, not %r" % (what, bottom, want))
 
@@ -216,22 +235,30 @@ class Table:
             if self.z("MODE") != 0:
                 self.say("left did not leave the menu on square %d" % i)
 
-    def reset(self):
-        """RESET: a new game, on a land the cartridge chooses."""
-        was = self.land
+    def title(self):
+        """RESET: back to the title screen."""
         self.lab.press(reset=True)
+        self.lab.frames(40)
+        if self.z("room") != 0:
+            self.say("RESET did not go back to the title")
+
+    def start(self, level, land):
+        """From the title, a game against `level` on a land. The stick has
+        its own check; here the choice goes straight into memory."""
+        self.title()
+        self.poke("SET", gen.SET_OF[level] | land << 2)
+        self.lab.press(fire=True)
         self.lab.frames(90)
-        self.land = (self.z("SET") >> 2) & 31
-        self.lands.append(self.land)
-        if self.land == was:
-            self.say("RESET kept land %d" % was)
+        if self.z("room") != 1:
+            self.say("fire on the title did not start a game")
 
     def game(self, one, two, seed, walk=False, look=False, sweep_every=0, level=0):
         """A whole game. level 0: between two of the model's players, as two
         people. Otherwise `one` against the cartridge's own player.
         -> the model, ended."""
-        self.poke("SET", gen.SET_OF[level] | self.land << 2)
-        self.reset()
+        self.land = (self.land * 5 + 7) % len(gen.LANDS)       # another land each game
+        self.lands.append(self.land)
+        self.start(level, self.land)
         self.new(level)
         self.same_state("at the start")
         rng = random.Random(seed)
@@ -255,43 +282,66 @@ def main():
     t = Table()
     lab = t.lab
 
+    # ---- the title screen
+    lab.frames(60)
+    r.append(({p for p in lab.picture() if p[1] < 50} == gen.title_dots() and t.z("room") == 0,
+              "the cartridge starts on the title screen, and its picture is the model's, dot for dot"))
+    rows = (56, 64, 72)
+    lines = [lab.text(row, FONT) for row in rows]
+    r.append((lines == gen.title_text(0, 0), f"under it: {[l.strip() for l in lines]}"))
+    seen = []
+    for n in (1, 2, 3, 0):
+        lab.press(select=True)
+        lab.frames(8)
+        seen.append(lab.text(56, FONT)[12:].strip())
+        if lab.text(56, FONT) != gen.title_text(0, n)[0]:
+            seen.append("WRONG")
+    r.append(("WRONG" not in seen, f"SELECT steps player 2 on: {', '.join(seen)}"))
+    seen = []
+    for push, line, want in (("L", 0, 3), ("R", 0, 0), ("D", 1, 0), ("R", 1, 4), ("L", 1, 0), ("L", 1, 31 << 2),
+                             ("R", 1, 0), ("U", 0, 0)):
+        lab.press(push)
+        lab.frames(10)
+        got = [lab.text(row, FONT) for row in rows]
+        seen.append(got[line][12:].strip())
+        if got != gen.title_text(line, want) or t.z("SET") != want:
+            seen.append("WRONG")
+    r.append(("WRONG" not in seen, f"the stick chooses a line and changes it, round from the last land to the first: {', '.join(seen)}"))
+
     # ---- the opening
+    lab.press(fire=True)
     lab.frames(90)
     g = t.g
     b = gen.board_bytes(g)
-    r.append((t.cart_board() == b, "the model's opening position is in RAM, all 48 squares"))
+    r.append((t.cart_board() == b and t.z("room") == 1,
+              "fire starts the game: the model's opening position is in RAM, all 48 squares"))
     t.same_picture("at the start", notice=0)
     r.append((not t.wrong, f"the board is the model's, dot for dot; the top line is {lab.text(64, FONT)!r}"
               + (f"; NOT: {t.wrong}" if t.wrong else "")))
     r.append((lab.text(72, FONT) == gen.setting_text(0),
               f"the bottom line says who player 2 is: {lab.text(72, FONT)!r}"))
-    seen = []
-    for n in (1, 2, 3, 0):
-        lab.press(select=True)
-        lab.frames(90)
-        seen.append(lab.text(72, FONT)[:12].strip())
-        if (lab.text(72, FONT) != gen.setting_text(n)
-                or t.cart_board() != gen.board_bytes(gen.new_game(gen.SETTINGS[n][0]))):
-            seen.append("WRONG")
-    r.append(("WRONG" not in seen, f"SELECT steps through and starts again: {', '.join(seen)}"))
     lab.press("R")
     lab.press("L")
     lab.frames(6)
     r.append((lab.text(72, FONT) == gen.square_text(b[B.HOME1], B.HOME1),
               f"a touch of the stick, and it names the cursor's square: {lab.text(72, FONT)!r}"))
+    seen = []
+    for n in (1, 2, 3):
+        t.start(gen.SETTINGS[n][0], 0)
+        seen.append(lab.text(72, FONT)[:12].strip())
+        if (lab.text(72, FONT) != gen.setting_text(n)
+                or t.cart_board() != gen.board_bytes(gen.new_game(gen.SETTINGS[n][0]))):
+            seen.append("WRONG")
+    r.append(("WRONG" not in seen and not t.wrong, f"each choice of player 2 starts its own game: {', '.join(seen)}"))
     bad = []
     for land in range(len(gen.LANDS)):
-        t.poke("SET", land << 2 | 1)
-        lab.press(select=True)              # the next setting, two people, on the same land
-        lab.frames(90)
+        t.start(0, land)                    # two people
         if (t.cart_board() != gen.board_bytes(gen.new_game(0, land))
                 or lab.text(72, FONT) != gen.setting_text(2, land)):
             bad.append(land)
     r.append((not bad, f"all {len(gen.LANDS)} lands are laid out as the model draws them"
               + (f"; NOT: {bad}" if bad else "")))
-    t.poke("SET", 3)                        # and back to the shrewd rival on the first land
-    lab.press(select=True)
-    lab.frames(90)
+    t.start(2, 0)                           # and back to the shrewd rival on the first land
     lab.press("R")
     lab.press("L")
     lab.frames(6)
@@ -365,12 +415,18 @@ def main():
         r.append((max(t.think) < 120, f"the computer made {len(t.think)} moves, each the Python player's; "
                   f"it thought for {min(t.think)} to {max(t.think)} frames, {sum(t.think) / len(t.think) / 60:.1f} seconds on average"))
 
+    if t.notes:
+        r.append((not t.wrong and len(t.said) >= 6,
+                  f"after each of its moves the cartridge kept what the computer did, {t.notes} times; the bottom "
+                  f"line said it in the model's words each time it was read: {len(t.said)} different lines, "
+                  f"among them {sorted(t.said)[:4]}"))
     r.append(({"home taken", "squares counted"} <= ends, f"the games ended in these ways: {', '.join(sorted(ends))}"))
-    t.reset()
-    t.new()
-    t.same_state("after RESET")
-    r.append((not t.wrong and len(set(t.lands)) > 6,
-              f"RESET starts a new game on another land: these were played, {', '.join(str(n + 1) for n in t.lands)}"))
+    kept = t.z("SET") & 0x7F
+    t.title()
+    lines = [lab.text(row, FONT) for row in (56, 64, 72)]
+    r.append((not t.wrong and lines == gen.title_text(0, kept),
+              f"RESET goes back to the title with the choices as they were: {[l.strip() for l in lines[:2]]}"))
+    r.append((len(set(t.lands)) > 6, f"the games were on these lands: {', '.join(str(n + 1) for n in t.lands)}"))
 
     lab.finish(r)
     report(r)
