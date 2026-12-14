@@ -6,7 +6,9 @@ Generative AI models wrote the brief, the code and the tests under my direction.
 
 The models make this possible because I cannot write 6507 assembly, the language the Atari 2600 runs. I still have to decide what the game is, choose between the options, and play it.
 
-<!-- TODO: when this folder becomes a repository, link AI-USE.md here. It says who did which part. -->
+[`AI-USE.md`](AI-USE.md) says who did which part.
+
+The git history shows almost none of this. Everything up to 14 December 2026 is in the first commit, because I did not put the folder under git until then. This page was written from the record of the working session, while it was still to hand.
 
 ## Should this game exist?
 
@@ -98,5 +100,6 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | Python version and tournament. Three rules added. Two and four actions a turn parked. I played most of a game |
 | 14 Dec 2026 | Three look tests. Chose fine detail in one colour with text lines |
 | 14 Dec 2026 | Cartridge build: two players, then the rival at three levels, then 32 lands and a buzz. 33 checks pass |
+| 14 Dec 2026 | This page started. The folder put under git, and the web page published with the build playing in the browser |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

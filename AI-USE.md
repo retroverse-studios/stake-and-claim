@@ -38,7 +38,7 @@ The image model and the programs that run it, which other people made. The lab k
 - The Python model has 20 checks of its own, among them that no computer player uses land its realm has not seen. A tournament plays every pair of computer players on a hundred lands or more, and its results changed the rules three times.
 - The game is run in a cycle-exact model of the 6507 with a script at the joystick, beside the same rules in Python. Whole games are played, with two people and against the computer at each level. After every move the cartridge must agree with the model on the board, both stores, the turn and the menu. Every move the computer makes must be the move its Python copy makes with the same dice. All 32 lands must be laid out as the model draws them. Every frame must be 262 TV lines, and no read or write may stray. There are 33 checks.
 - Each look test has a test of its own that compares its picture with a model.
-- The web page was opened in Chrome with no window by a script and a picture of it was looked at. The browser player is the one Lot & Block's page uses, with the same cartridge type.
+- The web page was opened in Chrome with no window by a script ([`tools/check_page.py`](tools/check_page.py)), which switched the game on and saved a picture. The picture showed the game's opening board running in the page. Nothing was pressed in that check.
 
 Mistakes may remain. If you find one, please [open an issue](https://github.com/retroverse-studios/stake-and-claim/issues) or send a pull request.
 

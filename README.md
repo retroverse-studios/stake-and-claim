@@ -20,7 +20,7 @@ A small turn-based strategy game for the **Atari 2600**. Two realms start in opp
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the game is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The painting and how it was made |
-| [`site/`](site/) | The web page, published to GitHub Pages |
+| [`site/`](site/) | The web page, published to GitHub Pages. `python3 tools/check_page.py` opens it in Chrome with no window and saves a picture |
 | [`AI-USE.md`](AI-USE.md) | Which parts generative AI models made, what Michael did, and how the work is checked |
 
 ## Related
