@@ -83,7 +83,7 @@ So a second test was built, with bands of colour and its own display routine on 
 
 A third test put a chunky white picture in every coloured square, on an 8K cartridge. With the three side by side I chose the first. Its pictures are the least abstract, and it has two lines of text under the board for the game's numbers. Colour lost to being able to read the game.
 
-Later, with the game playing in one colour, I asked to try colour once more: a single letter in each square and one colour for each player. I said I liked the game as it was and only wanted to see it. That fourth test is the third one with letters for pictures and the whole square in its owner's colour.
+Later, with the game playing in one colour, I asked to try colour once more: a single letter in each square and one colour for each player. I said I liked the game as it was and only wanted to see it. That fourth test is the third one with letters for pictures and the whole square in its owner's colour. The letters came out striped and hard to read. I remembered that the colour test for another game of mine, County Seat, read better, and asked for a fifth test drawn that way: red letters for one player and blue for the other on black, with the land as a small coloured bar under each letter.
 
 The look test also changed the design: squares went from 12 dots by 12 to 12 by 10, so the board leaves room for the text.
 
