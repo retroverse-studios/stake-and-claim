@@ -17,7 +17,7 @@ A small turn-based strategy game for the **Atari 2600**. Two realms start in opp
 | [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, and the open questions |
 | [`model/README.md`](model/README.md) | The rules in Python. Play at the keyboard with `python3 model/play.py`. Every price, and what the tournament between computer players found |
 | [`game/README.md`](game/README.md) | The cartridge build: how to build and play it, the controls, and what has been checked |
-| [`look-test/`](look-test/), [`colour-test/`](colour-test/), [`shapes-test/`](shapes-test/) | Three ROMs that only draw the board, made to choose a look. The first was chosen |
+| [`look-test/`](look-test/), [`colour-test/`](colour-test/), [`shapes-test/`](shapes-test/), [`letters-test/`](letters-test/) | Four ROMs that only draw the board, made to choose a look. The first was chosen. The fourth, colour with a letter in each square, was made later to look at again |
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the game is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The painting and how it was made |
