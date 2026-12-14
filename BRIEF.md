@@ -26,7 +26,7 @@ Michael settled these on 2026-12-13.
 | Choice | Reason |
 | --- | --- |
 | A game of its own | Lot & Block and the Keepers are about managing. This one is about a rival who plans against you, which none of the others has |
-| The name Stake & Claim | It says what you do each turn. Searches on 2026-12-14 found no other game with the name; `PRIOR-ART.md` lists the near ones |
+| The name Stake & Claim | It says what you do each turn. Searches on 2026-12-14 found no other game with the name; `PRIOR-ART.md` has the search and the near ones |
 | Turn-based, like a board game | Drawing the picture already brings enough timing trouble. Turns also give the machine time to work out the rival's move |
 | The whole land on one screen, with no scrolling | So all the action can be seen at once |
 | A rival run by the computer | The new thing in this game |

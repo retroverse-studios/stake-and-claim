@@ -20,19 +20,28 @@ The label "4X" (explore, expand, exploit, exterminate) is usually credited to Al
 
 Collateral: a turn-based game on a small map with a rival who plays by your rules and does not cheat. Lot & Block: a cursor on a grid of squares, and the rules written twice, once in Python. The Atari Lab Kit: the picture of 96 dots by 80, the text and the test tools the game is built on. The kit's picture comes from B3/S23, this studio's Game of Life for the 2600.
 
-## Games with names like this one
+## The name, and games with names like it
 
-Three web searches on 2026-12-14 found no game called Stake & Claim or Stake and Claim, on the 2600 or anywhere else. They did find these, which are different games and from which nothing is taken:
+**Where the name came from.** On 2026-12-13 Michael asked for name suggestions, and a generative AI model offered a short list. He chose Stake & Claim because it says what you do each turn. Marchland, from the same list, was kept as a possible name for the land.
 
-| Game | Who | What it is |
-| --- | --- | --- |
-| **Stake Your Claim** | Wolfgang Kramer, 1985, published by ASS Altenburger and Ravensburger | A gold-rush game of collecting sets of claims, listed as a card game or a board game |
-| **Stake Your Claim** | Listed on MobyGames for the TRS-80, 1982 | Only the listing was found |
-| **Stake Your Claim** | A minigame in *Super Mario Party*, Nintendo | Four players have ten seconds to claim the biggest space |
-| **Staking Claims** | Guerilla Tea | A mobile and web strategy game about gold hunters claiming land |
-| **Claim It!** | Kris Gould, 2006 | A dice game with the line "Stake your claim!" |
+**The search.** Michael looked for the name himself and did not find it. On 2026-12-14 a model ran three web searches, with these words:
 
-AtariAge's forums and BoardGameGeek were not searched directly.
+1. `"Stake & Claim" OR "Stake and Claim" video game`
+2. `"Stake and Claim" board game OR "Atari 2600" OR homebrew OR Steam OR itch.io`
+3. `"Stake Your Claim" game board game video game`
+
+**What was found.** No game called Stake & Claim or Stake and Claim, on the 2600 or anywhere else. The second search returned only other Atari 2600 homebrew on itch.io. The searches did find these, which are different games and from which nothing is taken:
+
+| Game | Who | What it is | Where it was found |
+| --- | --- | --- | --- |
+| **Stake Your Claim** | Wolfgang Kramer, 1985, published by ASS Altenburger and Ravensburger | A gold-rush game of collecting sets of claims, listed as a card game by one site and a board game by another | [Kallax](https://kallax.io/boardgame/B73NA-Stake-Your-Claim), [Board Game Directory](https://boardgame-directory.vercel.app/games/488) |
+| **Stake Your Claim** | For the TRS-80, 1982 | Only a mention was found, as a related game on a MobyGames page | [MobyGames](https://mobygames.com/game/stake-fortune-fighters) |
+| **Stake Your Claim** | A minigame in *Super Mario Party*, Nintendo | Four players have ten seconds to claim the biggest space | [Super Mario Wiki](https://mariowiki.com/Stake_Your_Claim) |
+| **Staking Claims** | Guerilla Tea | A mobile and web strategy game about gold hunters claiming land | [IndieDB](https://www.indiedb.com/games/staking-claims) |
+| **Stake: Fortune Fighters** | Gameness Art, published by Metro3D, 2003 | A fighting game for the Xbox | [MobyGames](https://mobygames.com/game/stake-fortune-fighters) |
+| **Claim It!** | Kris Gould, 2006 | A dice game with the line "Stake your claim!" | [Board Game Bliss](https://www.boardgamebliss.com/products/claim-it) |
+
+**What the search does not cover.** It was a web search on one day, and its results came from a search tool's summaries of the pages, which were not each opened and read. AtariAge's forums and BoardGameGeek were not searched directly. Trade mark registers were not searched. If you know of a game with this name, please open an issue.
 
 ## The methods and the tools
 
