@@ -146,12 +146,14 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
         <tr><td><kbd>Space</kbd></td><td>Fire: start the game from the title. In the game, open the menu for the square under the cursor. In the menu, do what the bottom line says</td></tr>
         <tr><td>SELECT</td><td>On the title, the next player 2</td></tr>
         <tr><td>RESET</td><td>Back to the title</td></tr>
+        <tr><td>Picture</td><td>Solid or scanlines. On a console this is the left difficulty switch: A solid, B scanlines</td></tr>
       </table>
       <h3>Console</h3>
       <div class="switches" role="group" aria-label="Console switches">
         <button class="btn" id="select" type="button" disabled>SELECT</button>
         <button class="btn" id="reset" type="button" disabled>RESET</button>
         <button class="btn" id="colour" type="button" disabled>Night / paper</button>
+        <button class="btn" id="solid" type="button" disabled>Picture: solid</button>
         <button class="btn" id="sound" type="button">Sound on</button>
       </div>
       <h3>The game</h3>
@@ -232,6 +234,7 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
   var reset = document.getElementById('reset');
   var colour = document.getElementById('colour');
   var sound = document.getElementById('sound');
+  var solid = document.getElementById('solid');
   if (!window.StakeClaimPlayer) {         // the player's script did not arrive
     power.disabled = true;
     note.textContent = 'The player did not load. Reload the page to try again.';
@@ -248,7 +251,8 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
     note.textContent = 'Loading...';
     player.start().then(function () {
       cover.hidden = true;
-      select.disabled = reset.disabled = colour.disabled = false;
+      select.disabled = reset.disabled = colour.disabled = solid.disabled = false;
+      player.solid(isSolid);
       screen.focus();
     }).catch(function (e) {
       power.disabled = false;
@@ -279,6 +283,16 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
   colour.addEventListener('click', function () {
     flipped = !flipped;
     player.colour(flipped);
+    screen.focus();
+  });
+  // The left difficulty switch: the solid picture (A), which draws half its
+  // columns each frame and which this player blends, or scanlines (B), which
+  // is how the cartridge starts on a console.
+  var isSolid = true;
+  solid.addEventListener('click', function () {
+    isSolid = !isSolid;
+    player.solid(isSolid);
+    solid.textContent = isSolid ? 'Picture: solid' : 'Picture: scanlines';
     screen.focus();
   });
   var soundOn = true;

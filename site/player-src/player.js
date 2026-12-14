@@ -6,7 +6,7 @@
 //
 //   StakeClaimPlayer.mount({ canvas, rom: 'stake-and-claim.bin', worker: 'player/worker.js',
 //                          keys: element, onState: fn, phosphor: 0 to 1 })
-//   -> { start(), reset(down), select(down), colour(on), sound(on), resize(), stop() }
+//   -> { start(), reset(down), select(down), colour(on), solid(on), sound(on), resize(), stop() }
 //
 // The cartridge is a 3E: 32K of ROM and RAM of its own, set here rather than
 // guessed. Its solid picture draws half its columns each frame, so the
@@ -63,6 +63,9 @@ function mount({ canvas, rom, worker, keys, onState, phosphor }) {
     select(down) { panel().select().toggle(down); },
     // The Colour/B&W switch: colour is light on black, B&W is ink on paper.
     colour(on) { panel().color().toggle(on); },
+    // The left difficulty switch: A draws the solid picture, half its columns a
+    // frame; B draws scanlines. The emulator's switch reads true for B.
+    solid(on) { panel().difficultyPlayer1().toggle(!on); },
     // Sound off sets the volume to nothing; the game plays on as before.
     sound(on) { s.setVolume(on ? VOLUME : 0); },
     resize() { s.resize(); },
