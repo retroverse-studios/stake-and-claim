@@ -26,7 +26,7 @@ Michael settled these on 2026-12-13.
 | Choice | Reason |
 | --- | --- |
 | A game of its own | Lot & Block and the Keepers are about managing. This one is about a rival who plans against you, which none of the others has |
-| The name Stake & Claim | It says what you do each turn. Whether another game has the name is not yet checked |
+| The name Stake & Claim | It says what you do each turn. Searches on 2026-12-14 found no other game with the name; `PRIOR-ART.md` lists the near ones |
 | Turn-based, like a board game | Drawing the picture already brings enough timing trouble. Turns also give the machine time to work out the rival's move |
 | The whole land on one screen, with no scrolling | So all the action can be seen at once |
 | A rival run by the computer | The new thing in this game |
@@ -160,7 +160,7 @@ Stake & Claim takes a kind of game, the 4X strategy game, and nothing from any o
 4. Is the land called Marchland? When and where is it?
 5. How is a fight decided: by plain sums or with chance in it? The model uses plain sums: an attack you can pay for always succeeds.
 6. Is hidden land wanted at all? Without it, Explore goes and the game is three actions.
-7. Does another game already have the name Stake & Claim?
+7. ~~Does another game already have the name Stake & Claim?~~ Searched 2026-12-14: none found. See `PRIOR-ART.md`.
 8. With two players, one joystick passed across or two?
 
 ## Next step

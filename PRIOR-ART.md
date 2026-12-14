@@ -22,7 +22,17 @@ Collateral: a turn-based game on a small map with a rival who plays by your rule
 
 ## Games with names like this one
 
-Whether another game is called Stake & Claim has not been checked yet. When it is, what was found will be listed here.
+Three web searches on 2026-12-14 found no game called Stake & Claim or Stake and Claim, on the 2600 or anywhere else. They did find these, which are different games and from which nothing is taken:
+
+| Game | Who | What it is |
+| --- | --- | --- |
+| **Stake Your Claim** | Wolfgang Kramer, 1985, published by ASS Altenburger and Ravensburger | A gold-rush game of collecting sets of claims, listed as a card game or a board game |
+| **Stake Your Claim** | Listed on MobyGames for the TRS-80, 1982 | Only the listing was found |
+| **Stake Your Claim** | A minigame in *Super Mario Party*, Nintendo | Four players have ten seconds to claim the biggest space |
+| **Staking Claims** | Guerilla Tea | A mobile and web strategy game about gold hunters claiming land |
+| **Claim It!** | Kris Gould, 2006 | A dice game with the line "Stake your claim!" |
+
+AtariAge's forums and BoardGameGeek were not searched directly.
 
 ## The methods and the tools
 

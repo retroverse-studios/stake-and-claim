@@ -88,7 +88,7 @@ So far I have played the Python version and compared the three look tests. Playi
 
 ## What is still open
 
-There is no title screen and no manual. The sign of what the computer just did needs to be clearer. Open questions include whether fights should have chance in them, whether hidden land earns its place, whether the land is called Marchland, and whether another game already has this name. Every price in the game is a first guess until more games have been played by a person.
+There is no title screen and no manual. The sign of what the computer just did needs to be clearer. Open questions include whether fights should have chance in them, whether hidden land earns its place and whether the land is called Marchland. Every price in the game is a first guess until more games have been played by a person.
 
 ## Log
 
