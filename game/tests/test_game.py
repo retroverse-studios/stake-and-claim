@@ -28,6 +28,7 @@ import rival                        # noqa: E402
 import board as B                   # noqa: E402  (the look test's, through gen)
 import game as M                    # noqa: E402  (the model)
 import rivals                       # noqa: E402
+import balance                      # noqa: E402  (the model's one-idea players)
 
 RAM_BOARD = 1
 HOW = {"home taken": 1, "squares counted": 2, "stores counted": 3}
@@ -48,6 +49,7 @@ class Table:
         self.think = []         # frames the computer took over each move
         self.notes = 0          # times the bottom line had the computer's move to tell
         self.said = set()       # and what it said, when the words were read
+        self.shields = 0        # menus opened on a square a fort kept safe from the player
         self.new()
 
     def new(self, level=None):
@@ -119,6 +121,11 @@ class Table:
         self.lab.press(fire=True)
         self.menus += 1
         want = self.mask(x, y)
+        g = self.g
+        if (g.owner[y][x] == 3 - g.player and g.seen[g.player][y][x] and g.shielded(x, y)
+                and g.touches(g.player, x, y) and (x, y) not in g.fresh[3 - g.player]
+                and g.gold[g.player] >= g.attack_cost(g.player, x, y)):
+            self.shields += 1       # only the fort stops the attack here
         if self.z("MODE") != 1 or self.z("MMASK") != want:
             self.say("the menu on %s is $%02X in mode %d, not $%02X"
                      % (M.square_name(x, y), self.z("MMASK"), self.z("MODE"), want))
@@ -268,7 +275,7 @@ class Table:
         while g.winner is None and not self.wrong:
             if sweep_every and n % sweep_every == 0:
                 self.sweep()
-            move = rivals.choose(g, names[g.player], rng)   # with the computer, always player 1
+            move = balance.choose(g, names[g.player], rng)  # with the computer, always player 1
             self.play(move, walk, look)
             n += 1
         if look and not self.wrong:
@@ -383,19 +390,52 @@ def main():
     r.append((t.cart_board() == held and t.z("MODE") == 3, "when the game is over the stick and button do nothing"))
 
     ends = {first.how}
-    pairs = [("rusher", "plain", 2), ("turtle", "turtle", 3), ("plain", "sharp", 4), ("careless", "turtle", 6)]
+    pairs = [("rusher", "plain", 2), ("turtle", "turtle", 3), ("plain", "sharp", 4), ("careless", "turtle", 6),
+             ("waller", "raider", 5), ("raider", "waller", 7)]
     if quick:
         pairs = []
     for one, two, seed in pairs:
         if t.wrong:
             break
         before = t.moves
-        g = t.game(one, two, seed, sweep_every=20)
+        g = t.game(one, two, seed, sweep_every=6 if "waller" in (one, two) else 20)
         ends.add(g.how)
         who = "a draw" if g.winner == 0 else "player %d wins" % g.winner
         r.append((not t.wrong, f"{one} against {two}: {t.moves - before} moves, turn {g.turn}, {g.how}, {who}"
                   + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
     r.append((not t.wrong, f"in all: {t.moves} moves and {t.menus} menus, every one the model's"))
+    if not quick and not t.wrong:
+        # ---- a fort keeps the squares beside it safe: a position laid out by hand
+        kept = t.land
+        t.start(0, 0)
+        t.new(0)
+        g = t.g
+        for x, y, p in ((3, 3, 1), (4, 3, 1), (3, 2, 2), (4, 2, 2)):    # player 1 under D3 and E3
+            g.land[y][x] = M.PLAIN
+            g.owner[y][x] = p
+        for row in g.seen[1]:
+            row[:] = [True] * 8
+        g.building[2][4] = M.FORT
+        g.gold[1] = 60
+        ram = lab.m.e3ram[RAM_BOARD]
+        ram[:48] = gen.board_bytes(g)
+        ram[53], ram[54] = g.count(1), g.count(2)
+        t.poke("GOLD", 60)
+        steps = []
+        t.go(3, 2, False)
+        ok = t.open(3, 2)
+        steps.append(ok and not t.z("MMASK") & 1 << M.ATTACK and g.shielded(3, 2))
+        lab.press("L")
+        steps.append(t.play((M.ATTACK, 4, 2)) is not False and g.owner[2][4] == 1)   # the fort itself falls
+        t.play((M.PASS, 0, 0))
+        t.go(3, 2, False)
+        ok = t.open(3, 2)
+        steps.append(ok and bool(t.z("MMASK") & 1 << M.ATTACK))
+        lab.press("L")
+        t.land = kept              # the games that follow go on to new lands
+        r.append((all(steps) and not t.wrong,
+                  "a fort keeps the square beside it safe: with 60 gold ATTACK is not offered on it, the fort "
+                  "can be taken, and then the square can" + (f"; NOT: {steps} {t.wrong[:3]}" if not all(steps) or t.wrong else "")))
 
     # ---- against the cartridge's own player
     names = {1: "plain", 2: "shrewd", 3: "sharp"}

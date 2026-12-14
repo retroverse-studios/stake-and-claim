@@ -118,6 +118,22 @@ def test_a_fort_and_a_neighbour_make_a_square_dearer():
     assert g.attack_cost(1, 3, 2) == bare + g.rules["attack_fort"] + g.rules["attack_support"]
 
 
+def test_a_fort_shields_the_squares_beside_it_but_not_itself():
+    g = Game(seed=1)
+    _front(g)
+    g.owner[2][4] = 2
+    g.gold[1] = 99
+    assert (ATTACK, 3, 2) in g.moves_at(1, 3, 2)
+    g.building[2][4] = FORT                 # player 2's fort beside the square
+    assert g.shielded(3, 2)
+    assert (ATTACK, 3, 2) not in g.moves_at(1, 3, 2)
+    assert not g.shielded(4, 2)             # the fort itself can still be taken
+    g.building[2][4] = NONE
+    g.building[2][3] = FORT
+    assert not g.shielded(3, 2)
+    assert (ATTACK, 3, 2) in g.moves_at(1, 3, 2)
+
+
 def test_a_square_cannot_be_taken_straight_back():
     g = Game(seed=1)
     _front(g)

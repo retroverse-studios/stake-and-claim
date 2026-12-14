@@ -3,7 +3,7 @@
     python3 balance.py              every question below, 150 lands each
     python3 balance.py --games 40   quicker
 
-It plays the computer's players, and four one-idea players made for this
+It plays the computer's players, and five one-idea players made for this
 file, against each other, and prints what a designer would ask:
 
   1. Does moving first matter?
@@ -89,7 +89,26 @@ def waller(game, rng):
     return move
 
 
-EXTRA = {"grabber": grabber, "banker": banker, "raider": raider, "waller": waller}
+def guard(game, rng):
+    """Sharp, with one fort beside its home once the enemy is within three
+    steps. With the shield rule that one fort keeps the home safe until it
+    falls."""
+    p = game.player
+    e = 3 - p
+    hx, hy = game.homes[p]
+    move = rivals.choose(game, "sharp", rng)
+    if move[0] == ATTACK and (move[1], move[2]) == game.homes[e]:
+        return move
+    near = any(game.owner[y][x] == e and game.seen[p][y][x] and 0 < abs(x - hx) + abs(y - hy) <= 3
+               for y in range(H) for x in range(W))
+    if near and not game.shielded(hx, hy):
+        forts = [m for m in game.moves(p) if m[0] == BUILD_FORT and abs(m[1] - hx) + abs(m[2] - hy) == 1]
+        if forts:
+            return rng.choice(forts)
+    return move
+
+
+EXTRA = {"grabber": grabber, "banker": banker, "raider": raider, "waller": waller, "guard": guard}
 PLAYERS = ["plain", "shrewd", "sharp", "turtle", "rusher"] + list(EXTRA)
 
 

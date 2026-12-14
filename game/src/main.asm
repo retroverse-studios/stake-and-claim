@@ -48,6 +48,7 @@ V_SAVE          = 52            ; 1: saving up to take player 1's home
 ; And the game keeps these there.
 V_CNT1          = 53            ; how many squares player 1 holds
 V_CNT2          = 54            ; and player 2
+V_GUARD         = 56            ; 1: the sharp rival wants a fort beside its home
 V_NOTE          = 55            ; what the computer just did, for the bottom line. 0: nothing to say.
                                 ; Bits 0-2 the choice, bit 6 player 1 can see the square, bit 7 set
 

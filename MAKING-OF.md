@@ -47,7 +47,25 @@ Then a tournament: six computer players, three for the game and three only for t
 
 The tournament also turned down one of my own ideas. I had asked for levels with one, two and four actions a turn. With two or four actions, a realm runs out of food and gold before it runs out of actions, almost every game goes to a count of squares, and the cleverest rival stops being the best. That setting is parked until the rules can support it.
 
-Later, after I had played the cartridge and asked whether the rules were balanced, a second set of trials played nine different plans against each other in about 11,000 games. No single plan won: land only, income only and forts only all lost badly. But three faults showed. Moving first is worth much more than the first trials said (the same player wins over 60% from the first seat), forts are hardly worth building, and Explore is rarely the best move. The rules have not been changed for these yet.
+### Is it balanced? A second round of trials
+
+After I had played the cartridge I asked a plain question: is this a balanced game, and can we simulate different strategies to find out? The first trials had only played the computer's own players against each other. This round added players with one idea each (land only, income only, forts only, always attack the cheapest square) and played about 11,000 games.
+
+What held up: no single plan won. Land only, income only and forts only all lost badly, and the players that mix claiming, building and attacking won. A realm that fell behind early still won about a third of the time.
+
+What did not:
+
+| Fault | What the trials showed |
+| --- | --- |
+| Moving first is worth too much | The same player wins over 60% of games from the first seat. The first trials had said 51%, but that figure mixed strong players against weak ones, which hides the seat |
+| Forts were not worth building | The rivals built one in 1% of their moves or fewer |
+| Explore is rarely the best move | Claiming a square already shows the squares beside it |
+
+I chose forts first. The plain fixes were tried in the model and none moved the numbers: a cheaper fort, a stronger fort, a fort that makes the squares beside it dearer to take. The real price of a fort is the turn spent building it, and a dearer attack does not buy that turn back. What worked was a new rule: **a square beside its owner's fort cannot be taken while the fort stands.** One fort beside a home now keeps the home safe until the fort falls. A rival that builds that one fort went from winning 38% against one that does not to about 46%: no longer a mistake, and not a winning trick either. Forting every border square still loses, so a fort is a choice for one place.
+
+The rule went into the cartridge, and the sharp rival now builds a fort beside its home when I come within three steps. A check was added that lays out a fort on the cartridge and tries to attack past it.
+
+For the first move, two fixes have been tried in the model and neither is in the game yet. A few more food or gold for the second realm changes little (61% falls to about 57%). Two actions in the second realm's first turn swings it a little too far the other way. The first move and Explore are still to do.
 
 I played most of a game of the Python version at the keyboard and it felt good, which is what the numbers cannot say.
 
@@ -75,7 +93,7 @@ It has gone in five steps so far. Each started with me reading what the last one
 4. **A score bar and the rival's line**, after I played it. See "Playing it" below.
 5. **A title screen.** The name in big letters over a row of the game's own squares. It chooses the rival and the land by number, and RESET comes back to it.
 
-The test has 39 checks today. In its last run the computer made 239 moves, each one its twin's, across 48,612 frames, all the right length.
+The test has 42 checks today. In its last run the computer made 189 moves, each one its twin's, across 57,877 frames, all the right length.
 
 Some of what the building and testing turned up:
 
@@ -115,5 +133,6 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | I played the first build: it worked, and it was hard to tell how the game was going. A score bar under the board and a line saying what the rival did were added |
 | 14 Dec 2026 | A title screen, which chooses the rival and the land |
 | 14 Dec 2026 | I asked whether the rules are balanced. About 11,000 simulated games between nine plans: no one plan wins, but moving first is worth too much, and forts and Explore are little used |
+| 14 Dec 2026 | Forts: cheaper and stronger forts changed nothing in trials. New rule: a fort shields the squares beside it. The sharp rival guards its home with one |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

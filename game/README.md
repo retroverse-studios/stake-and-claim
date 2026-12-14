@@ -80,7 +80,7 @@ When the computer takes one of your squares you hear a low buzz instead of the t
 
 The cartridge holds 32 lands, chosen by number on the title screen. Each is the model's land for one number, so the bottom half is the top half turned round and neither side starts better off. Land 1 is the one the look tests drew. RESET goes back to the title with the same land and player 2, so you can play a land again or try it against another rival.
 
-Everything costs more as a realm grows. A square is dearer to take if it is wood, has a fort, is the home, or has its owner's squares beside it. A square taken by force cannot be taken straight back. `../model/README.md` has every number.
+Everything costs more as a realm grows. A square is dearer to take if it is wood, has a fort, is the home, or has its owner's squares beside it. A square with its owner's fort beside it cannot be taken at all while the fort stands, so take the fort first; ATTACK is not offered on such a square. A square taken by force cannot be taken straight back. `../model/README.md` has every number.
 
 Take the other home and you win at once. Otherwise the game ends after 40 turns each: more squares wins, and if those are level, more in store.
 
@@ -108,21 +108,22 @@ The cartridge is 32K of the kit's kind (3E) for now, and most of that is empty: 
 
 ## What has been checked
 
-`make test` passes, 39 checks, in the kit's cycle-exact 6507. Every move is made on the cartridge with the stick and the button.
+`make test` passes, 42 checks, in the kit's cycle-exact 6507. Every move is made on the cartridge with the stick and the button.
 
 - **The title screen.** Its picture is the model's dot for dot. SELECT and the stick step through every choice, and the land goes round from 32 to 01. Fire starts the game that was chosen. RESET in a game comes back with the choices as they were.
-- **Two people.** Five whole games, 311 moves, chosen for both sides by the model's players. After every move the cartridge's board, both stores, the turn, the player and each side's count of squares are the model's.
-- **Against the computer.** Eight whole games at the three levels, with the model's players as player 1. The computer made 239 moves, and each was the move `tools/rival.py` makes with the same dice. It took 42 frames over each, 0.7 seconds.
-- **What the computer did.** After each of its moves the cartridge kept the right note of it, 234 times. The bottom line's words were read after every move of one game and every fifth move of the rest, and were the model's each time.
-- **The menu.** 1,127 menus opened in the two-player games alone. Each offered what the model allows on that square and nothing else.
+- **Two people.** Seven whole games, 424 moves, chosen for both sides by the model's players. Two of them have a player that forts every border square. After every move the cartridge's board, both stores, the turn, the player and each side's count of squares are the model's.
+- **Against the computer.** Eight whole games at the three levels, with the model's players as player 1. The computer made 189 moves, and each was the move `tools/rival.py` makes with the same dice. It took 42 or 43 frames over each, 0.7 seconds.
+- **What the computer did.** After each of its moves the cartridge kept the right note of it, 184 times. The bottom line's words were read after every move of one game and every fifth move of the rest, and were the model's each time.
+- **The menu.** 2,200 menus opened in the two-player games alone. Each offered what the model allows on that square and nothing else.
+- **The fort's shield.** A position laid out by hand: with 60 gold, ATTACK is not offered on a square beside its owner's fort; the fort is taken; then the square can be.
 - **Picture and text.** In one game of each kind the picture is the model's dot for dot after every move, the bar under the board included, and so are both lines of text and every price.
-- **The lands.** All 32 are laid out as the model draws them. The games were played on 13 different ones.
+- **The lands.** All 32 are laid out as the model draws them. The games were played on 15 different ones.
 - The games ended all three ways: a home taken, squares counted, stores counted (one of those a draw).
-- 48,612 frames, every one 262 lines, with no stray reads or writes.
+- 57,877 frames, every one 262 lines, with no stray reads or writes.
 
 The buzz when the computer takes a square is not checked by any test.
 
-`python3 tools/rival.py` plays the Python twin against the model's own players on 60 lands each. Its shrewd and sharp levels do about as well as the model's (55% and 57% against their namesakes). Its plain level is weaker than the model's plain (37%), because it leaves more to chance.
+`python3 tools/rival.py` plays the Python twin against the model's own players on 60 lands each. Its shrewd level does about as well as the model's (55% against its namesake). Its sharp level wins 45% against the model's sharp: the fort it builds beside its home costs it a turn, and against a computer that turn is worth a little more than the fort (with 300 games, 46% against itself without the guard). Its plain level is weaker than the model's plain (37%), because it leaves more to chance.
 
 The atari-2600 checker's emulator ran it too, from the title through turns against the computer. It counts one frame of 260 lines as the cartridge starts (frame 51), and counts the same frame for the look test, so that comes from the kit's start and not from the game.
 

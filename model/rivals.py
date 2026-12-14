@@ -67,7 +67,7 @@ def score(game, p, move, style):
 
     # The sharp rival saves for the enemy's home when it stands beside it.
     saving = False
-    if wary and game.touches(p, ex, ey):
+    if wary and game.touches(p, ex, ey) and not game.shielded(ex, ey):
         saving = game.gold[p] < game.attack_cost(p, ex, ey)
 
     if action == EXPLORE:

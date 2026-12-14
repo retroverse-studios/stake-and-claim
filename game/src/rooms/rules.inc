@@ -190,6 +190,8 @@ RulesLegal
         jsr .more
 .nosup  dex
         bpl .sup
+        jsr RulesShield         ; a fort of its owner's beside it keeps it safe
+        bcs .done
         lda PB                  ; attack, if it touches yours, was not taken last turn, and you have the gold
         jsr RulesTouch
         bcc .done
@@ -209,6 +211,30 @@ RulesLegal
 .more   clc
         adc ATK
         sta ATK
+        rts
+
+; RulesShield: carry set if the square Nbrs read, which is the other
+; player's, has a fort of theirs beside it and is not a fort itself. Such a
+; square cannot be taken while the fort stands.
+        SUBROUTINE
+RulesShield
+        lda SQB
+        and #$0C
+        cmp #$0C
+        beq .no
+        lda EB
+        ora #$0C
+        sta R1
+        ldx #3
+.l      lda NB0,x
+        and #$3C
+        cmp R1
+        beq .yes
+        dex
+        bpl .l
+.no     clc
+        rts
+.yes    sec
         rts
 
 ; RulesApply: do choice MSEL (0 to 6) on the cursor's square. RulesOpen has

@@ -42,6 +42,8 @@ You are `[ ]`, in the bottom left. The rival is `: :`, in the top right. `···
 
 **What makes a square dear to take.** Wood, 2 more. A fort, 6 more. Each square beside it that its owner also holds, 3 more. The home square, 14 more. So a line of squares is stronger than a single one pushed forward.
 
+**A fort shields the squares beside it.** A square with its owner's fort beside it cannot be taken at all while the fort stands. The fort itself can be taken, at its price. So one fort beside a home keeps the home safe until the fort falls. This was added on 2026-12-14, after the balance trials below showed forts were not worth building.
+
 **A taken square.** What stood on it is lost. It cannot be taken back in the other realm's next turn. This was added after the first trial, where two rivals took one square from each other for twenty turns.
 
 **The end.** Take the rival's home and you win. If nobody has when the turns run out (40 each at one action a turn, 32 at two, 24 at four), the realm with more squares wins.
@@ -54,7 +56,7 @@ All of them give each open move a score and take the best. None looks ahead, and
 | --- | --- |
 | plain | Scores moves, with a lot of chance added. For the game |
 | shrewd | Takes the best-scoring move. For the game |
-| sharp | Presses harder towards your home, guards the edges of its own, forts a square you can afford to take, and saves for your home when it stands beside it. For the game |
+| sharp | Presses harder towards your home, guards the edges of its own, forts a square you can afford to take, and saves for your home when it stands beside it. For the game. The cartridge's sharp rival (`../game/tools/rival.py`) also builds one fort beside its home when you come within three steps |
 | careless | Any legal move. A test player |
 | turtle | Builds and never attacks. A test player |
 | rusher | Heads for the enemy and attacks. A test player |
@@ -109,6 +111,10 @@ All of them give each open move a score and take the best. None looks ahead, and
 
 An earlier line in this file said moving first was worth nothing (51%). That figure mixed every pairing together, and strong against weak hides the seat. The fair measure is the same player in both seats.
 
+A tenth player, guard, was added to `balance.py` after these runs, for the fort trials below.
+
+**Tried, for forts, and one thing changed.** Making a fort cheaper (3 gold), stronger (10 more to take), or dearer to attack beside (2 to 4 more for each fort next to a square) changed nothing: a rival that forted its border still won about 30% against the sharp rival. The price of a fort is the turn it takes, and a dearer attack does not buy that back. What worked was the shield rule above. With it, a sharp rival that builds one fort beside its home when the enemy comes near wins 45% to 48% against the plain sharp rival, where before it won 38%, and 57% against the rusher, where before it won 53%. Forting every border square still loses (about 30%), so the fort is a choice for one place and not a plan by itself. The shield rule is now in the rules, and the cartridge's sharp rival guards its home this way.
+
 **Tried, for the first move.** A few more food or gold for the second realm changes little (61% falls to about 57%). Giving the second realm two actions in its first turn brings the four players to 53%, 46%, 43% and 40% for the first seat: closer, and a little too far the other way. Nothing is changed in the rules yet.
 
 ## What this cannot say
@@ -126,4 +132,4 @@ An earlier line in this file said moving first was worth nothing (51%). That fig
 | `play.py` | Play at the keyboard |
 | `balance.py` | Nine players, and the questions a designer asks: the first move, one plan beating all, unused actions, coming back |
 | `tourney.py` | The tournament. `--show sharp shrewd --seed 7` prints one game |
-| `test_model.py` | 20 checks. `python3 -m pytest -q` |
+| `test_model.py` | 21 checks. `python3 -m pytest -q` |

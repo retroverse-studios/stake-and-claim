@@ -19,6 +19,8 @@ import game as G        # noqa: E402
 PUSH = {1: 2, 2: 3, 3: 6}       # wanting squares nearer the other home
 CHANCE = {1: 63, 2: 1, 3: 1}    # how much of the dice is added to a score
 CLAIM_LAND = (70, 70, 60, 50)   # plain, hill, wood, water
+GUARD_DIST = 3
+GUARD = True                    # False: the sharp rival without its home guard, for trials
 
 
 class Dice:
@@ -46,9 +48,15 @@ def facts(g, p, level):
     e = 3 - p
     ex, ey = g.homes[e]
     food, gold = g.income(p)
-    saving = (level == 3 and g.touches(p, ex, ey) and g.seen[p][ey][ex]
+    saving = (level == 3 and g.touches(p, ex, ey) and g.seen[p][ey][ex] and not g.shielded(ex, ey)
               and g.gold[p] < g.attack_cost(p, ex, ey))
-    return dict(etax=g.size_tax(e), diff=max(-9, min(9, gold - food)), saving=saving)
+    hx, hy = g.homes[p]
+    # The sharp rival guards its home: once it sees a square of the other
+    # realm's within three steps of it, a fort beside the home comes first.
+    guard = level == 3 and GUARD and not g.shielded(hx, hy) and any(
+        g.seen[p][y][x] and g.owner[y][x] == e
+        for y in range(G.H) for x in range(G.W) if 0 < abs(x - hx) + abs(y - hy) <= GUARD_DIST)
+    return dict(etax=g.size_tax(e), diff=max(-9, min(9, gold - food)), saving=saving, guard=guard)
 
 
 def score(g, p, move, level, f):
@@ -75,6 +83,8 @@ def score(g, p, move, level, f):
         d = f["diff"] if action == G.BUILD_FARM else -f["diff"]
         return max(0, s + 10 * d)
     if action == G.BUILD_FORT:
+        if sharp and by_home and f["guard"]:
+            return 200
         if f["saving"]:
             return 5
         if not border:

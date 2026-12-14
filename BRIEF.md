@@ -15,7 +15,7 @@ It is a small "4X" game. The name is the genre's label for the four things a pla
 | Explore | Reveal a hidden square next to one of yours |
 | Expand | Stake a claim on a revealed empty square. Costs food |
 | Exploit | Build a farm, a mine or a fort on a square you own. Costs gold |
-| Exterminate | Attack a rival square next to one of yours. A fort makes it harder |
+| Exterminate | Attack a rival square next to one of yours. A fort makes it harder, and keeps the squares beside it safe while it stands |
 
 It plays like a board game. You take your turn, then the rival takes theirs. Nothing moves while you think.
 
@@ -42,7 +42,7 @@ Proposed: 8 squares across and 6 down, 48 squares in all. Each square is one pie
 
 - At the start most of the land is hidden. Each realm holds its home square, in opposite corners, and sees the squares beside it.
 - A square is hidden, empty, yours or the rival's.
-- A square you own can carry one building: a farm (food each turn), a mine (gold each turn) or a fort (harder to take).
+- A square you own can carry one building: a farm (food each turn), a mine (gold each turn) or a fort (harder to take, and the owner's squares beside it cannot be taken while it stands).
 - The land under a square matters: proposed are plain, hill, wood and water. A farm does best on plain and a mine on hill. Water cannot be claimed.
 - A strip at the bottom shows food, gold, the turn number and whose turn it is.
 
@@ -63,6 +63,7 @@ The first trials of the model, on 2026-12-14, added three rules. The full rules 
 | A bigger realm pays more for everything | Without it both realms filled their stores and had nothing to weigh |
 | A taken square cannot be taken straight back, and what stood on it is lost | Without it two rivals swapped one square for twenty turns |
 | A square is dearer to take for each square beside it that its owner holds | Without it nearly every game was a race to the home square, and forts did little |
+| A square beside its owner's fort cannot be taken while the fort stands (2026-12-14) | Balance trials showed a fort was not worth the turn it took. Cheaper or stronger forts changed nothing; this did |
 
 ## Levels and settings
 
@@ -86,7 +87,7 @@ A rival that looks many moves ahead is too much work for the 6507. What it can d
 
 - **Plain:** picks among its fair moves with some chance in it. It makes mistakes.
 - **Shrewd:** always takes the best-scoring move.
-- **Sharp:** the same, and also watches what you are building towards: it forts the border you threaten and saves gold for an attack.
+- **Sharp:** the same, and also watches what you are building towards: it forts the border you threaten, builds a fort beside its home when you come within three steps of it, and saves gold for an attack.
 
 The rival does not cheat. It sees only what its own realm has explored and pays what you pay. The same rule is in Collateral.
 

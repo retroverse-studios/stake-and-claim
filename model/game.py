@@ -42,6 +42,11 @@ RULES = {
     "attack_base": 4,        # gold to take a square...
     "attack_wood": 2,        # ...more if it is wood
     "attack_fort": 6,        # ...more if it has a fort
+    "fort_guard": 0,         # ...more for each fort its owner holds beside it:
+                             # a fort guards the squares round it
+    "fort_shield": True,     # a square beside its owner's fort cannot be taken
+                             # at all while the fort stands; the fort itself can
+    "fort_free": False,      # building a fort does not use up an action
     "attack_home": 14,
     "attack_support": 3,     # ...more for each square beside it that its
                              # owner also holds: a line is stronger than a spur        # ...more if it is the home square
@@ -190,7 +195,18 @@ class Game:
         owner = self.owner[y][x]
         cost += r["attack_support"] * sum(
             1 for nx, ny in beside(x, y) if self.owner[ny][nx] == owner)
+        cost += r["fort_guard"] * sum(
+            1 for nx, ny in beside(x, y)
+            if self.owner[ny][nx] == owner and self.building[ny][nx] == FORT)
         return cost
+
+    def shielded(self, x, y):
+        """Is this square kept safe by a fort of its owner's beside it?"""
+        if not self.rules["fort_shield"] or self.building[y][x] == FORT:
+            return False
+        owner = self.owner[y][x]
+        return any(self.owner[ny][nx] == owner and self.building[ny][nx] == FORT
+                   for nx, ny in beside(x, y))
 
     def cost(self, p, move):
         """(food, gold) the move costs."""
@@ -223,6 +239,7 @@ class Game:
                         out.append((action, x, y))
         else:
             if (self.touches(p, x, y) and (x, y) not in self.fresh[owner]
+                    and not self.shielded(x, y)
                     and self.gold[p] >= self.attack_cost(p, x, y)):
                 out.append((ATTACK, x, y))
         return out
@@ -282,7 +299,7 @@ class Game:
 
         if action == PASS:
             self.actions_left = 0
-        else:
+        elif not (action == BUILD_FORT and self.rules["fort_free"]):
             self.actions_left -= 1
         if self.actions_left == 0:
             self._next_player()

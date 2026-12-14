@@ -6,7 +6,7 @@
 ; tools/rival.py is the same player in Python, sum for sum, and the test
 ; holds this one to it. Scores are whole numbers up to 255.
 ;
-; It thinks a little each time it is called: twice to get ready, once for
+; It thinks a little each time it is called: three times to get ready, once for
 ; each square, and once to make its move. SCAN says where it is.
 
 ; RivalStep: think a little more. When the move is made, MODE is no longer 6.
@@ -27,7 +27,7 @@ RivalStep
         dec SCAN
         rts
 .ready2 cmp #$FE
-        bne .square
+        bne .ready3
         lda PB                  ; 2: what the rival pays on top,
         jsr Tally
         ldx TCNT
@@ -52,6 +52,8 @@ RivalStep
         lda #HOME1
         sta RSQ
         jsr RulesLegal
+        jsr RulesShield         ; a fort beside the home must fall first: nothing to save for yet
+        bcs .nosave
         lda PB
         jsr RulesTouch
         bcc .nosave
@@ -69,6 +71,42 @@ RivalStep
         jsr BoardWr
         lda #0
         sta BSC
+        lda #$FD
+        sta SCAN
+        rts
+
+.ready3 cmp #$FD
+        bne .square
+        lda LV                  ; 3: whether to guard its home. Only the sharp rival, with no
+        cmp #3                  ; fort beside its home yet, once it sees a square of player 1's
+        bne .nogrd              ; within three steps of it
+        ldx #HOME2-1
+        jsr BoardRd
+        and #$3C
+        cmp #$2C
+        beq .nogrd
+        ldx #HOME2+8
+        jsr BoardRd
+        and #$3C
+        cmp #$2C
+        beq .nogrd
+        lda #8
+        sta TMP
+.near   ldx TMP
+        lda RivalNear,x
+        tax
+        jsr BoardRd
+        and #$B0
+        cmp #$90
+        beq .grd
+        dec TMP
+        bpl .near
+.nogrd  lda #0
+        beq .gset
+.grd    lda #1
+.gset   ldx #V_GUARD
+        jsr BoardWr
+        lda #0
         sta SCAN
         rts
 
@@ -165,6 +203,7 @@ RivalStep
 RivalBit    .byte $01, $02, $04, $08, $10, $20
 RivalChance .byte 63, 1, 1
 RivalPush   .byte 2, 3, 6
+RivalNear   .byte 4, 5, 6, 13, 14, 15, 22, 23, 31     ; the squares within three steps of the rival's home
 
 ; RivalDice: A = a byte of chance. A 16-bit shift register.
         SUBROUTINE
@@ -264,7 +303,18 @@ RivalScore
 .n1     cmp #5
         bne .build
         jmp .attack
-.build  ldx #V_SAVE             ; a building: next to nothing while saving
+.build  lda RA                  ; a fort beside the home, when the home wants guarding, comes before all
+        cmp #4                  ; but taking player 1's home
+        bne .bsave
+        lda BYH
+        beq .bsave
+        ldx #V_GUARD
+        jsr BoardRd
+        cmp #0
+        beq .bsave
+        lda #200
+        rts
+.bsave  ldx #V_SAVE             ; a building: next to nothing while saving
         jsr BoardRd
         cmp #0
         beq .spend
