@@ -1,0 +1,104 @@
+# The model
+
+Stake & Claim's rules in Python, with the computer's players, so the game can be played and its numbers tried before any cartridge exists. Every number here is a first guess.
+
+## Play it
+
+```
+python3 play.py                    you against the shrewd rival
+python3 play.py --rival sharp      plain, shrewd or sharp
+python3 play.py --actions 2        1, 2 or 4 actions a turn
+python3 play.py --two              two people, one keyboard
+python3 play.py --seed 7           the land numbered 7
+```
+
+Run it in a terminal window of at least 80 by 30 characters. It needs Python 3 and nothing else.
+
+| Key | What it does |
+| --- | --- |
+| Arrow keys | Move the cursor |
+| Space or Enter | The fire button. Opens a list of what can be done on the square, with the price of each |
+| Up, down, then Space | Choose from the list. Any other key closes it |
+| Q | Leave |
+
+You are `[ ]`, in the bottom left. The rival is `: :`, in the top right. `····` is land you have not seen.
+
+## The rules as they stand
+
+**The land.** 8 squares by 6. Plain, hill, wood and water. It is drawn from a number, and the bottom half is the top half turned round, so both realms start with the same land. Each realm starts with its home square and sees the squares beside it.
+
+**A turn.** Food and gold come in first: 2 of each from the home, 1 food from a farm (2 on plain), 1 gold from a mine (2 on hill). Then you take your actions. A realm holds at most 99 of each.
+
+| Action | Where | Price |
+| --- | --- | --- |
+| Explore | An unseen square beside a seen one. Shows it and the eight squares round it | Free |
+| Stake a claim | A seen, empty square beside one of yours. Not water. Shows the squares beside it | 2 food |
+| Build a farm or mine | A square of yours with nothing on it | 3 gold |
+| Build a fort | The same | 4 gold |
+| Attack | A rival square beside one of yours | 4 gold, and more as below |
+| End turn | | Free |
+
+**A bigger realm pays more.** Every price rises by 1 for each three squares the realm owns. This was added after the first trial, where both realms filled their stores to 99 and had nothing to weigh.
+
+**What makes a square dear to take.** Wood, 2 more. A fort, 6 more. Each square beside it that its owner also holds, 3 more. The home square, 14 more. So a line of squares is stronger than a single one pushed forward.
+
+**A taken square.** What stood on it is lost. It cannot be taken back in the other realm's next turn. This was added after the first trial, where two rivals took one square from each other for twenty turns.
+
+**The end.** Take the rival's home and you win. If nobody has when the turns run out (40 each at one action a turn, 32 at two, 24 at four), the realm with more squares wins.
+
+## The computer's players
+
+All of them give each open move a score and take the best. None looks ahead, and none uses land its realm has not seen (`test_model.py` checks that).
+
+| Player | What it is |
+| --- | --- |
+| plain | Scores moves, with a lot of chance added. For the game |
+| shrewd | Takes the best-scoring move. For the game |
+| sharp | Presses harder towards your home, guards the edges of its own, forts a square you can afford to take, and saves for your home when it stands beside it. For the game |
+| careless | Any legal move. A test player |
+| turtle | Builds and never attacks. A test player |
+| rusher | Heads for the enemy and attacks. A test player |
+
+## What the tournament says
+
+`python3 tourney.py` plays every pair on 200 lands, each side once. `--games 100` gave these on 2026-12-14.
+
+**One action a turn.** Games won, as a percentage; the row beat the column.
+
+| | careless | plain | shrewd | sharp | turtle | rusher |
+| --- | --- | --- | --- | --- | --- | --- |
+| plain | 100 | | 20 | 15 | 99 | 38 |
+| shrewd | 100 | 80 | | 36 | 92 | 62 |
+| sharp | 100 | 85 | 64 | | 100 | 61 |
+
+- The three rivals are in the right order, and sharp beats the rusher.
+- 61% of games end with a home taken and the rest go to the count. The average game is 30 turns of the 40.
+- Moving first is worth nothing: the first realm wins 51%.
+
+**Two and four actions a turn do not work yet.**
+
+| | 2 actions: plain | shrewd | sharp | 4 actions: plain | shrewd | sharp |
+| --- | --- | --- | --- | --- | --- | --- |
+| plain | | 46 | 60 | | 34 | 52 |
+| shrewd | 54 | | 73 | 66 | | 66 |
+| sharp | 40 | 27 | | 48 | 34 | |
+
+- Almost every game goes to the count: a home is taken in 9% of games at two actions and 2% at four.
+- Sharp is the weakest of the three, and plain is nearly as good as shrewd.
+- The reason: with several actions, a realm runs out of food and gold before it runs out of actions. The spare actions change little, and nobody saves the gold a home costs. So the extra actions are not yet a real choice.
+
+## What this cannot say
+
+- Whether the game is fun. Only a person playing can.
+- How long a game takes a person. It counts turns, not minutes.
+- How hard each rival is for a person. They are ranked against each other only.
+
+## Files
+
+| File | What |
+| --- | --- |
+| `game.py` | The rules. Every number is in `RULES` at the top |
+| `rivals.py` | The six players. Their weights are in `STYLES` |
+| `play.py` | Play at the keyboard |
+| `tourney.py` | The tournament. `--show sharp shrewd --seed 7` prints one game |
+| `test_model.py` | 20 checks. `python3 -m pytest -q` |

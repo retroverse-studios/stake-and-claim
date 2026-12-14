@@ -1,0 +1,102 @@
+# How Stake & Claim is being made
+
+*Stake & Claim* is a small turn-based strategy game for the Atari 2600. Two realms start in opposite corners of one screen and grow towards each other. It is not finished. This page tells the story as far as 14 December 2026, and it gets a new entry each time the game changes.
+
+Generative AI models wrote the brief, the code and the tests under my direction. The game did not come from one request. So far it has gone through a conversation about whether to make it at all, a version in Python that I played at the keyboard, hundreds of games between computer players to find rules that hold together, three test cartridges to choose a look, and then a cartridge build that is checked against the Python version move by move.
+
+The models make this possible because I cannot write 6507 assembly, the language the Atari 2600 runs. I still have to decide what the game is, choose between the options, and play it.
+
+<!-- TODO: when this folder becomes a repository, link AI-USE.md here. It says who did which part. -->
+
+## Should this game exist?
+
+The first thing I asked was not for a game. I asked whether I should make one. I already have a city builder (*Lot & Block*) and five management games (*Keepers*), and I wondered whether a small version of a civilisation-building game would only repeat them.
+
+The answer we reached was that a copy of a famous game was the wrong aim, and that one thing was missing from everything I had made: a rival who plans against you. That became the reason for the game. It takes a kind of game, called "4X" after the four things a player does (explore, expand, exploit, exterminate), and nothing from any one published game.
+
+I also did not know what "4X" meant when it first came up, and asked. The name came from a short list of suggestions. I picked *Stake & Claim* because it says what you do each turn.
+
+## Decisions, and what was turned down
+
+| Question | Turned down | Chosen | Why |
+| --- | --- | --- | --- |
+| What is it? | A copy of a well-known strategy game | A game of its own in the same genre | Only the rival was new to my games, and a copy is not mine to make |
+| Real time or turns? | Everything moving at once | Turns, like a board game | Drawing the picture already brings timing trouble. Turns also give the machine time to think |
+| How big is the land? | A scrolling map | One screen, 8 squares by 6 | I wanted to see every move the rival makes |
+| What makes it hard? | My first idea: more actions a turn on harder levels | A cleverer rival | The rival gets the same actions as you, so more actions only make the game faster |
+| The look | Bands of colour. Colour with chunky pictures | Fine pictures in one colour, with two lines of text | See "Three looks" below |
+| Cartridge size | A plain 4K cartridge, which I wanted because it would be cool | A larger cartridge with its own memory. Up to 16K is fine | The fine picture needs memory a 4K cartridge does not have |
+| An ARM chip? | Yes | No | The console's own processor does all the work, as in every cartridge here |
+| Can the rival cheat? | Seeing the whole land, cheaper prices | It sees only what it has explored and pays what you pay | A rival that cheats is not a rival |
+
+## The game in Python first
+
+Before any cartridge, the rules were written in Python, a language that is quick to change. That version can be played at the keyboard, and it has computer players that can play each other with nobody watching.
+
+The first trials between those players showed the first rules did not make a game. Three rules were added because of what the trials showed.
+
+| What the trial showed | The rule that was added |
+| --- | --- |
+| Both realms filled their stores to the top and had nothing to weigh | A bigger realm pays more for everything |
+| Two rivals took one square from each other for twenty turns | A taken square cannot be taken straight back |
+| Nearly every game was a race to the other home, and forts did little | A square costs more to take for each neighbour its owner holds |
+
+Then a tournament: six computer players, three for the game and three only for testing (one careless, one that never attacks, one that only attacks), every pair playing on a hundred lands or more. With one action a turn, the three game rivals ranked in the right order, about six games in ten ended with a home taken, and moving first was worth nothing (the first realm won 51%).
+
+The tournament also turned down one of my own ideas. I had asked for levels with one, two and four actions a turn. With two or four actions, a realm runs out of food and gold before it runs out of actions, almost every game goes to a count of squares, and the cleverest rival stops being the best. That setting is parked until the rules can support it.
+
+I played most of a game of the Python version at the keyboard and it felt good, which is what the numbers cannot say.
+
+<!-- TODO Michael: one thing you noticed in that first game, if you remember one. -->
+
+## Three looks
+
+The first look test was a cartridge that only drew the board: fine pictures in one colour, using a display routine several of my games share. I said I was getting tired of one colour and asked what else was possible.
+
+So a second test was built, with bands of colour and its own display routine on a plain 4K cartridge. I found it too abstract. One of the options offered next would have used flicker, drawing some things on alternate frames. I turned that down because flicker that looks solid in an emulator may not on a real television.
+
+A third test put a chunky white picture in every coloured square, on an 8K cartridge. With the three side by side I chose the first. Its pictures are the least abstract, and it has two lines of text under the board for the game's numbers. Colour lost to being able to read the game.
+
+The look test also changed the design: squares went from 12 dots by 12 to 12 by 10, so the board leaves room for the text.
+
+## The cartridge, held to the Python version
+
+The cartridge build has every rule written twice: once in assembly and once in Python. A test plays whole games on the cartridge, in an emulator with no window, and after every move compares the board, the stores and the menus with the Python version. Each frame must also be exactly 262 television lines, or a real set would roll.
+
+It went in three steps, each started by me saying "continue" after reading what the last one had done.
+
+1. **Two people passing one joystick.** All the rules, and no rival.
+2. **The computer rival at three levels.** On the cartridge it gives each possible move a score and takes the best, one square of thinking at a time, and answers in under a second. It has a Python twin, down to the dice, and the test checks that the two choose the same move every time. Trials between the cartridge's rivals and the first Python ones showed the three levels still rank in order.
+3. **32 lands and a warning sound.** RESET starts a game on another land. A low buzz plays when the rival takes one of your squares.
+
+The test has 33 checks today. In its last run the computer made 221 moves, each one its twin's, across 52,147 frames, all the right length.
+
+Some of what the building and testing turned up:
+
+- When the rival moved, the cursor jumped to its square, even on land you had not explored. That gave away where it was. The cursor now jumps only to squares you have seen.
+- The cartridge started the rival with sight of land it should not have had. The test caught the difference from the Python version.
+- Adding the lands made one part of the cartridge 71 bytes too big. The code that lays out a land moved to a part with room.
+- One of the two emulators used for checking reports a single short frame at start-up. It comes from the shared display routine. It is written down and not yet fixed.
+
+## Playing it
+
+I check the work by playing it. I do not review the code line by line; the automated checks above do that job.
+
+So far I have played the Python version and compared the three look tests. Playing the cartridge build against the computer, and saying how each level of rival feels, is the next step. Running it from a cartridge on a real Atari 2600 comes after that.
+
+## What is still open
+
+There is no title screen and no manual. The sign of what the computer just did needs to be clearer. Open questions include whether fights should have chance in them, whether hidden land earns its place, whether the land is called Marchland, and whether another game already has this name. Every price in the game is a first guess until more games have been played by a person.
+
+## Log
+
+New entries go here, newest last. Each says what changed and why.
+
+| Date | What happened |
+| --- | --- |
+| 13 Dec 2026 | Asked whether to make the game at all. Chose a game of its own, turn-based, one screen. Named it. Brief written |
+| 14 Dec 2026 | Python version and tournament. Three rules added. Two and four actions a turn parked. I played most of a game |
+| 14 Dec 2026 | Three look tests. Chose fine detail in one colour with text lines |
+| 14 Dec 2026 | Cartridge build: two players, then the rival at three levels, then 32 lands and a buzz. 33 checks pass |
+
+The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

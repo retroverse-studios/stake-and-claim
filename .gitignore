@@ -1,0 +1,16 @@
+# macOS droppings, and the AppleDouble files exFAT makes
+.DS_Store
+._*
+
+# build output
+build/
+*.lst
+*.sym
+__pycache__/
+.pytest_cache/
+
+# paintings that were tried and not chosen
+art/hero-*.png
+
+# the web player's build tools
+site/player-src/node_modules/
