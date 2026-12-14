@@ -65,7 +65,11 @@ I chose forts first. The plain fixes were tried in the model and none moved the 
 
 The rule went into the cartridge, and the sharp rival now builds a fort beside its home when I come within three steps. A check was added that lays out a fort on the cartridge and tries to attack past it.
 
-For the first move, two fixes have been tried in the model and neither is in the game yet. A few more food or gold for the second realm changes little (61% falls to about 57%). Two actions in the second realm's first turn swings it a little too far the other way. The first move and Explore are still to do.
+Then the first move. A few more food or gold for the second realm changed little (61% fell to about 57%), and two actions in its first turn swung things too far the other way. What worked was plainer: the realm that moves first gets no income in its first turn, and the second realm starts with 2 gold. With the same player in both seats the first seat now wins between 45% and 54%.
+
+Then Explore. I asked whether it was worth keeping, and suggested "explore plus another action". The model tried exactly that: one explore a turn is free and the turn goes on. A player with the free explore won 54% to 66% against the same player without it, so seeing the land is worth something once it stops costing a turn. That went in, and the computer's players now look before they act.
+
+The whole trial was run again with all three changes. The result I care about most: the rival that keeps one fort by its home now wins 78% of its games over all, and one-idea plans still lose.
 
 I played most of a game of the Python version at the keyboard and it felt good, which is what the numbers cannot say.
 
@@ -93,7 +97,7 @@ It has gone in five steps so far. Each started with me reading what the last one
 4. **A score bar and the rival's line**, after I played it. See "Playing it" below.
 5. **A title screen.** The name in big letters over a row of the game's own squares. It chooses the rival and the land by number, and RESET comes back to it.
 
-The test has 42 checks today. In its last run the computer made 189 moves, each one its twin's, across 57,877 frames, all the right length.
+The test has 42 checks today. In its last run the computer made 327 moves, each one its twin's, across 85,585 frames, all the right length.
 
 Some of what the building and testing turned up:
 
@@ -134,5 +138,6 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | A title screen, which chooses the rival and the land |
 | 14 Dec 2026 | I asked whether the rules are balanced. About 11,000 simulated games between nine plans: no one plan wins, but moving first is worth too much, and forts and Explore are little used |
 | 14 Dec 2026 | Forts: cheaper and stronger forts changed nothing in trials. New rule: a fort shields the squares beside it. The sharp rival guards its home with one |
+| 14 Dec 2026 | The first move evened out (no income in the first realm's first turn, 2 gold for the second). Explore made free once a turn, my suggestion, after trials showed it helped |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

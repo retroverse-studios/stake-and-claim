@@ -32,9 +32,9 @@ def test_start():
     g = Game(seed=1)
     assert g.count(1) == g.count(2) == 1
     assert g.player == 1 and g.turn == 1
-    # Player 1 has had the first income; player 2 has not.
-    assert g.food[1] == g.rules["start_food"] + g.rules["home_food"]
+    assert g.food[1] == g.rules["start_food"]            # no income in the first turn of all
     assert g.food[2] == g.rules["start_food"]
+    assert g.gold[2] == g.rules["start_gold"] + g.rules["second_gold"]
     assert g.seen[1][H - 1][0] and g.seen[1][H - 2][0] and g.seen[1][H - 1][1]
     assert not g.seen[1][0][W - 1]
 
@@ -67,6 +67,12 @@ def test_explore_is_free_and_shows_nine_squares():
     g.play((EXPLORE, 0, H - 3))
     assert (g.food[1], g.gold[1]) == before
     assert g.seen[1][H - 4][1] and g.seen[1][H - 3][0]
+    # It does not use up the turn, and there is one a turn.
+    assert g.player == 1 and g.actions_left == 1
+    assert not any(m[0] == EXPLORE for m in g.moves())
+    g.play(END)
+    g.play(END)
+    assert g.player == 1 and any(m[0] == EXPLORE for m in g.moves())
 
 
 def test_a_farm_feeds():
@@ -169,7 +175,7 @@ def test_the_count_at_the_end():
 
 def test_actions_a_turn():
     g = Game(seed=1, actions=2)
-    g.play((EXPLORE, 0, H - 3))
+    g.play((CLAIM, 1, H - 1))
     assert g.player == 1 and g.actions_left == 1
     g.play(END)
     assert g.player == 2 and g.actions_left == 2

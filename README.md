@@ -13,6 +13,7 @@ A small turn-based strategy game for the **Atari 2600**. Two realms start in opp
 | File | What |
 | --- | --- |
 | [`MAKING-OF.md`](MAKING-OF.md) | How the game is being made, in order: what was tried, what was turned down and why |
+| [How to play](https://stake-and-claim.retroverse.studio/how-to-play.html) | How you win, what a turn is, every price, and a way to start. The file is `site/how-to-play.html` |
 | [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, and the open questions |
 | [`model/README.md`](model/README.md) | The rules in Python. Play at the keyboard with `python3 model/play.py`. Every price, and what the tournament between computer players found |
 | [`game/README.md`](game/README.md) | The cartridge build: how to build and play it, the controls, and what has been checked |

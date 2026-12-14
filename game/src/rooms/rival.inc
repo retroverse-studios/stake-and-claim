@@ -189,7 +189,7 @@ RivalStep
         jsr BoardWr
         pla                     ; and the cursor stays on it, to show the move
         pla
-        rts
+        jmp .again
 .unseen lda MSEL                ; player 1 cannot: the bottom line says what and not where,
         ora #$80
         ldx #V_NOTE
@@ -198,7 +198,15 @@ RivalStep
         sta CY
         pla
         sta CX
-        rts
+.again  lda MSEL                ; after exploring, which is free, it thinks again
+        bne .moved
+        lda WINNER
+        bne .moved
+        lda #$FF
+        sta SCAN
+        lda #6
+        sta MODE
+.moved  rts
 
 RivalBit    .byte $01, $02, $04, $08, $10, $20
 RivalChance .byte 63, 1, 1
@@ -274,12 +282,12 @@ RivalFacts
 RivalScore
         lda RA
         bne .n0
-        jsr Hidden              ; explore: 10, and 6 for each square it would show
+        jsr Hidden              ; explore: 200, for it is free, and 6 for each square it would show
         sta R1
         asl
         adc R1
         asl
-        adc #10
+        adc #200
         rts
 .n0     cmp #1
         bne .n1

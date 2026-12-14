@@ -12,7 +12,7 @@ It is a small "4X" game. The name is the genre's label for the four things a pla
 
 | The four | In this game |
 | --- | --- |
-| Explore | Reveal a hidden square next to one of yours |
+| Explore | Reveal a hidden square next to one of yours. Free, once a turn, and the turn goes on (2026-12-14) |
 | Expand | Stake a claim on a revealed empty square. Costs food |
 | Exploit | Build a farm, a mine or a fort on a square you own. Costs gold |
 | Exterminate | Attack a rival square next to one of yours. A fort makes it harder, and keeps the squares beside it safe while it stands |
@@ -63,6 +63,8 @@ The first trials of the model, on 2026-12-14, added three rules. The full rules 
 | A bigger realm pays more for everything | Without it both realms filled their stores and had nothing to weigh |
 | A taken square cannot be taken straight back, and what stood on it is lost | Without it two rivals swapped one square for twenty turns |
 | A square is dearer to take for each square beside it that its owner holds | Without it nearly every game was a race to the home square, and forts did little |
+| One explore a turn is free and does not end the turn (2026-12-14) | Explore was 0% to 5% of moves: a claim already shows the squares beside it. Michael's idea; a player with it won 54% to 66% against one without |
+| The first realm gets no income in its first turn, and the second starts with 2 gold (2026-12-14) | Between equal players the first seat won over 60%. Now 45% to 54% |
 | A square beside its owner's fort cannot be taken while the fort stands (2026-12-14) | Balance trials showed a fort was not worth the turn it took. Cheaper or stronger forts changed nothing; this did |
 
 ## Levels and settings

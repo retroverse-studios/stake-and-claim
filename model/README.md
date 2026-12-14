@@ -29,9 +29,11 @@ You are `[ ]`, in the bottom left. The rival is `: :`, in the top right. `···
 
 **A turn.** Food and gold come in first: 2 of each from the home, 1 food from a farm (2 on plain), 1 gold from a mine (2 on hill). Then you take your actions. A realm holds at most 99 of each.
 
+**The start.** Each realm starts with 3 food. The realm that moves first gets no income in its first turn, and the realm that moves second starts with 2 gold. Without this the first seat won over 60% of games between equal players (see "Is it balanced?").
+
 | Action | Where | Price |
 | --- | --- | --- |
-| Explore | An unseen square beside a seen one. Shows it and the eight squares round it | Free |
+| Explore | An unseen square beside a seen one. Shows it and the eight squares round it | Free, and it does not use up the turn. Once a turn |
 | Stake a claim | A seen, empty square beside one of yours. Not water. Shows the squares beside it | 2 food |
 | Build a farm or mine | A square of yours with nothing on it | 3 gold |
 | Build a fort | The same | 4 gold |
@@ -115,7 +117,13 @@ A tenth player, guard, was added to `balance.py` after these runs, for the fort 
 
 **Tried, for forts, and one thing changed.** Making a fort cheaper (3 gold), stronger (10 more to take), or dearer to attack beside (2 to 4 more for each fort next to a square) changed nothing: a rival that forted its border still won about 30% against the sharp rival. The price of a fort is the turn it takes, and a dearer attack does not buy that back. What worked was the shield rule above. With it, a sharp rival that builds one fort beside its home when the enemy comes near wins 45% to 48% against the plain sharp rival, where before it won 38%, and 57% against the rusher, where before it won 53%. Forting every border square still loses (about 30%), so the fort is a choice for one place and not a plan by itself. The shield rule is now in the rules, and the cartridge's sharp rival guards its home this way.
 
-**Tried, for the first move.** A few more food or gold for the second realm changes little (61% falls to about 57%). Giving the second realm two actions in its first turn brings the four players to 53%, 46%, 43% and 40% for the first seat: closer, and a little too far the other way. Nothing is changed in the rules yet.
+**Tried, for the first move.** A few more food or gold for the second realm changes little (61% falls to about 57%). Giving the second realm two actions in its first turn brings the four players to 53%, 46%, 43% and 40% for the first seat: closer, and a little too far the other way. Neither was kept.
+
+**What was changed, for the first move.** The first realm gets no income in its first turn, and the second starts with 2 gold. With the same player in both seats the first seat now wins 45% (plain), 47% (shrewd), 49% (sharp) and 54% (rusher).
+
+**What was changed, for Explore.** Michael's idea: explore and still take an action. One explore a turn is free and does not end the turn. In trials a player with the free explore won 54% to 66% against the same player without it, so sight of the land is worth having when it does not cost the turn. The computer's players now explore first each turn when there is something to see, and Explore is about a fifth to a quarter of their moves.
+
+**The whole trial again, with the three changes** (fort's shield, the start, free explore), 150 lands, ten players. The sharp rival still loses to nobody and wins 81% over all. The guard, which is the sharp rival with one fort beside its home, wins 78% and loses only to sharp (42%). One-idea plans still lose: land only 6%, income only 11%, forts everywhere 27%, never attacking 30%. Half the games end with a home taken. The realm behind after turn 10 comes back in 32% of games.
 
 ## What this cannot say
 

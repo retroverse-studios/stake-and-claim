@@ -72,7 +72,8 @@ def score(g, p, move, level, f):
     r = g.rules
 
     if action == G.EXPLORE:
-        return 10 + 6 * sum(1 for nx, ny in G.around(x, y) if not g.seen[p][ny][nx])
+        # Free, once a turn, so it comes before all but taking the home.
+        return 200 + 6 * sum(1 for nx, ny in G.around(x, y) if not g.seen[p][ny][nx])
     if action == G.CLAIM:
         return CLAIM_LAND[land] + PUSH[level] * near + 10 * border + 20 * (sharp and by_home)
     if action in (G.BUILD_FARM, G.BUILD_MINE):

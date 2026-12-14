@@ -72,7 +72,8 @@ def score(game, p, move, style):
 
     if action == EXPLORE:
         hidden = sum(1 for nx, ny in around(x, y) if not game.seen[p][ny][nx])
-        return 1.0 + 0.6 * hidden
+        # It is free, once a turn: look before doing anything but taking the home.
+        return (20.0 if game.rules["explore_free"] else 1.0) + 0.6 * hidden
 
     if action == CLAIM:
         s = 5.0 + (2, 2, 1, 0)[land] + style["push"] * near_enemy

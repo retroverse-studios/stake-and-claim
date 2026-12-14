@@ -69,7 +69,10 @@ BoardInit
         jsr BoardWr
         inx
         jsr BoardWr
-        lda #0                  ; and the computer has done nothing yet
+        lda #0                  ; and the computer has done nothing yet,
+        inx
+        jsr BoardWr
+        inx                     ; and nobody has explored this turn
         inx
         jmp BoardWr
 

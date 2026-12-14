@@ -27,6 +27,9 @@ BUILDS = {BUILD_FARM: FARM, BUILD_MINE: MINE, BUILD_FORT: FORT}
 RULES = {
     "start_food": 3,
     "start_gold": 0,
+    "first_income": False,   # does the realm that moves first get income in
+                             # its first turn? No: moving first is worth that much
+    "second_gold": 2,        # and the realm that moves second starts with this more
     "home_food": 2,          # the home square gives this each turn
     "home_gold": 2,
     "farm_good": 2,          # a farm on plain
@@ -47,6 +50,7 @@ RULES = {
     "fort_shield": True,     # a square beside its owner's fort cannot be taken
                              # at all while the fort stands; the fort itself can
     "fort_free": False,      # building a fort does not use up an action
+    "explore_free": True,    # exploring does not use up an action, once a turn
     "attack_home": 14,
     "attack_support": 3,     # ...more for each square beside it that its
                              # owner also holds: a line is stronger than a spur        # ...more if it is the home square
@@ -130,7 +134,8 @@ class Game:
         two = one if shared_sight else [[False] * W for _ in range(H)]
         self.seen = {1: one, 2: two}
         self.food = {1: self.rules["start_food"], 2: self.rules["start_food"]}
-        self.gold = {1: self.rules["start_gold"], 2: self.rules["start_gold"]}
+        self.gold = {1: self.rules["start_gold"],
+                     2: self.rules["start_gold"] + self.rules["second_gold"]}
         for p, (x, y) in self.homes.items():
             self._take(p, x, y)
         # Squares a realm took by force in its last turn. They cannot be
@@ -143,7 +148,9 @@ class Game:
         self.winner = None            # 1, 2, or 0 for a draw
         self.how = ""                 # how the game ended
         self.log = []                 # (turn, player, move) for every move
-        self._income(1)
+        self.explored = False         # has the player explored yet this turn?
+        if self.rules["first_income"]:
+            self._income(1)
 
     # ---- looking at the board
 
@@ -225,7 +232,8 @@ class Game:
         seen = self.seen[p][y][x]
         owner = self.owner[y][x]
         if not seen:
-            if any(self.seen[p][ny][nx] for nx, ny in beside(x, y)):
+            used = self.rules["explore_free"] and self.explored and p == self.player
+            if not used and any(self.seen[p][ny][nx] for nx, ny in beside(x, y)):
                 out.append((EXPLORE, x, y))
             return out
         if owner == 0:
@@ -299,6 +307,8 @@ class Game:
 
         if action == PASS:
             self.actions_left = 0
+        elif action == EXPLORE and self.rules["explore_free"]:
+            self.explored = True
         elif not (action == BUILD_FORT and self.rules["fort_free"]):
             self.actions_left -= 1
         if self.actions_left == 0:
@@ -313,6 +323,7 @@ class Game:
         self.player = 3 - self.player
         self.actions_left = self.actions
         self.fresh[self.player] = set()
+        self.explored = False
         self._income(self.player)
 
     def _count_up(self):

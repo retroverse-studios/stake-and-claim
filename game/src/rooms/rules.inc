@@ -107,6 +107,10 @@ RulesLegal
         ora NB3
         and SEEB
         beq .jdone
+        ldx #V_XPL              ; and the player has not explored yet this turn
+        jsr BoardRd
+        cmp #0
+        bne .jdone
         lda #$C1
         sta MMASK
 .jdone  jmp .done
@@ -251,8 +255,11 @@ RulesApply
         jmp .spent
 .act    cmp #0
         bne .n0
-        jsr RulesSee9           ; explore
-        jmp .used
+        jsr RulesSee9           ; explore: once a turn, and the turn goes on
+        lda #1
+        ldx #V_XPL
+        jsr BoardWr
+        jmp .more
 .n0     cmp #1
         bne .n1
         ldx PLAYER              ; claim
@@ -451,6 +458,9 @@ RulesNext
         sta ACTS
         lda #$FF
         sta FRESH-1,x
+        lda #0
+        ldx #V_XPL
+        jsr BoardWr
         jsr RulesBits
         lda PB
         jsr Tally

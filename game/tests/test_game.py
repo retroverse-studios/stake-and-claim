@@ -50,6 +50,7 @@ class Table:
         self.notes = 0          # times the bottom line had the computer's move to tell
         self.said = set()       # and what it said, when the words were read
         self.shields = 0        # menus opened on a square a fort kept safe from the player
+        self.rival_moves = 0    # moves the computer made, its free explores among them
         self.new()
 
     def new(self, level=None):
@@ -157,7 +158,7 @@ class Table:
             if got != want:
                 self.say("the menu's line is %r, not %r" % (got, want))
         g.play(move)
-        if self.level and g.winner is None:
+        if self.level and g.winner is None and g.player == 2:
             return self.answer(look)
         self.lab.press(fire=True)
         self.lab.frames(2)
@@ -179,8 +180,17 @@ class Table:
             return False
         lab.frames(2)
         self.same_state("after player 1's move", mode=6)
-        move = rival.choose(g, self.level, dice)
-        g.play(move)
+        made = []                   # an explore is free, so the computer may make two moves
+        while True:
+            move = rival.choose(g, self.level, dice)
+            g.play(move)
+            made.append(move)
+            if g.winner is not None or g.player != 2:
+                break
+        self.rival_moves += len(made)
+        for m in made[:-1]:         # the cursor stops on each move player 1 can see
+            if g.seen[1][m[2]][m[1]]:
+                was = (m[1], m[2])
         n = 2
         while self.z("MODE") == 6 and n < 400:
             lab.frame()
@@ -452,8 +462,9 @@ def main():
                   f"each, turn {g.turn}, {g.how}, {who}" + (", picture and text checked" if look else "")
                   + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
     if t.think:
-        r.append((max(t.think) < 120, f"the computer made {len(t.think)} moves, each the Python player's; "
-                  f"it thought for {min(t.think)} to {max(t.think)} frames, {sum(t.think) / len(t.think) / 60:.1f} seconds on average"))
+        r.append((max(t.think) < 120, f"the computer took {len(t.think)} turns and made {t.rival_moves} moves, free explores among them, "
+                  f"each the Python player's; a turn took it {min(t.think)} to {max(t.think)} frames, "
+                  f"{sum(t.think) / len(t.think) / 60:.1f} seconds on average"))
 
     if t.notes:
         r.append((not t.wrong and len(t.said) >= 6,

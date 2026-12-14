@@ -50,7 +50,7 @@ Press fire on a square. The menu offers only what you can do there and can pay f
 
 | Choice | Where | Costs |
 | --- | --- | --- |
-| EXPLORE | Land not yet seen, beside land that is | Nothing |
+| EXPLORE | Land not yet seen, beside land that is | Nothing, and your turn goes on. Once a turn |
 | CLAIM | Nobody's land beside yours. Not water | Food |
 | FARM, MINE, FORT | A bare square of yours | Gold |
 | ATTACK | The other player's square beside yours | Gold |
@@ -70,7 +70,7 @@ As a game starts the bottom line says who player 2 is and which land this is, fo
 | SHARP RIVAL | The computer at its best. It guards its home's edges, and saves up to take yours |
 | A PERSON | A second person. After each turn the cursor goes to the other home and the stick is theirs |
 
-The computer thinks for about two thirds of a second. When it has moved, the bottom line says what it did, until you touch the stick or the button: `P2 CLAIMED  LAND AT F2`, `P2 BUILT    FORT AT G3`, `P2 SEIZED   LAND AT B5`, `P2 EXPLORED` or `P2 WAITED`. If it moved on a square you can see, the cursor jumps there too. If you cannot see the square, the line says what and not where (`P2 CLAIMED  OUT OF SIGHT`), and the cursor stays put. It does not look ahead. It gives every move open to it a score and makes the best. It uses only what its own realm has seen and the two stores, and it pays the same prices you do.
+The computer thinks for about two thirds of a second, or a little over a second when it explores first. When it has moved, the bottom line says what it did, until you touch the stick or the button: `P2 CLAIMED  LAND AT F2`, `P2 BUILT    FORT AT G3`, `P2 SEIZED   LAND AT B5`, `P2 EXPLORED` or `P2 WAITED`. If it moved on a square you can see, the cursor jumps there too. If you cannot see the square, the line says what and not where (`P2 CLAIMED  OUT OF SIGHT`), and the cursor stays put. It does not look ahead. It gives every move open to it a score and makes the best. It uses only what its own realm has seen and the two stores, and it pays the same prices you do.
 
 Against the computer each side sees only its own part of the land. With two people both see the same.
 
@@ -111,15 +111,15 @@ The cartridge is 32K of the kit's kind (3E) for now, and most of that is empty: 
 `make test` passes, 42 checks, in the kit's cycle-exact 6507. Every move is made on the cartridge with the stick and the button.
 
 - **The title screen.** Its picture is the model's dot for dot. SELECT and the stick step through every choice, and the land goes round from 32 to 01. Fire starts the game that was chosen. RESET in a game comes back with the choices as they were.
-- **Two people.** Seven whole games, 424 moves, chosen for both sides by the model's players. Two of them have a player that forts every border square. After every move the cartridge's board, both stores, the turn, the player and each side's count of squares are the model's.
-- **Against the computer.** Eight whole games at the three levels, with the model's players as player 1. The computer made 189 moves, and each was the move `tools/rival.py` makes with the same dice. It took 42 or 43 frames over each, 0.7 seconds.
-- **What the computer did.** After each of its moves the cartridge kept the right note of it, 184 times. The bottom line's words were read after every move of one game and every fifth move of the rest, and were the model's each time.
-- **The menu.** 2,200 menus opened in the two-player games alone. Each offered what the model allows on that square and nothing else.
+- **Two people.** Seven whole games, 571 moves, chosen for both sides by the model's players. Two of them have a player that forts every border square. After every move the cartridge's board, both stores, the turn, the player and each side's count of squares are the model's.
+- **Against the computer.** Eight whole games at the three levels, with the model's players as player 1. The computer took 253 turns and made 327 moves, its free explores among them, and each was the move `tools/rival.py` makes with the same dice. A turn took it 42 to 70 frames, 0.8 seconds on average.
+- **What the computer did.** After each of its moves the cartridge kept the right note of it, 246 times. The bottom line's words were read after every move of one game and every fifth move of the rest, and were the model's each time.
+- **The menu.** 3,163 menus opened in the two-player games alone. Each offered what the model allows on that square and nothing else.
 - **The fort's shield.** A position laid out by hand: with 60 gold, ATTACK is not offered on a square beside its owner's fort; the fort is taken; then the square can be.
 - **Picture and text.** In one game of each kind the picture is the model's dot for dot after every move, the bar under the board included, and so are both lines of text and every price.
 - **The lands.** All 32 are laid out as the model draws them. The games were played on 15 different ones.
-- The games ended all three ways: a home taken, squares counted, stores counted (one of those a draw).
-- 57,877 frames, every one 262 lines, with no stray reads or writes.
+- The games ended two ways: a home taken, and squares counted. No game in this run was level on squares, so the count of stores was not reached. Earlier runs on 2026-12-14 reached it (one a draw), and that code has not changed since. A game that ends that way should be put back in the test.
+- 85,585 frames, every one 262 lines, with no stray reads or writes.
 
 The buzz when the computer takes a square is not checked by any test.
 
