@@ -4,9 +4,9 @@ A small turn-based strategy game for the **Atari 2600**. Two realms start in opp
 
 **The page:** https://stake-and-claim.retroverse.studio/
 
-**Status, 2026-12-14:** a brief, the rules in Python that can be played at the keyboard, three look tests, and a first build of the game that plays in the browser. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. It has a title screen, where the rival and the land are chosen, a bar that shows the score, and a line that says what the rival just did. It has no manual yet, and every price in it is a first guess. Since 2026-12-15 there is a second build of the same game, in [`game-colour/`](game-colour/), on a colour screen with pictures and bars in place of the text. The page still plays the first build.
+**Status, 2026-12-14:** a brief, the rules in Python that can be played at the keyboard, three look tests, and a first build of the game that plays in the browser. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. It has a title screen, where the rival and the land are chosen, a bar that shows the score, and a line that says what the rival just did. Every price in it is a first guess. Since 2026-12-15 there is a second build of the same game, in [`game-colour/`](game-colour/), on a colour screen with pictures and bars in place of the text. Since later that day the page plays the colour build, and keeps the first build's ROM as a second download.
 
-![The title screen](game/shots/title.png)
+![The title screen](game-colour/shots/title.png)
 
 ## Read
 

@@ -120,7 +120,7 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
 
 <section id="win" class="prose">
   <h2>How to play</h2>
-  <p class="sub">Two realms start in opposite corners of a land of 8 squares by 6. You are player 1, in the bottom left. The rival is in the top right. You take turns.</p>
+  <p class="sub">Two realms start in opposite corners of a land of 8 squares by 6. You are player 1, red, in the bottom left. The rival is blue, in the top right. You take turns.</p>
 
   <h3>How you win</h3>
   <ol class="steps">
@@ -128,18 +128,20 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
     <li><b>Or hold more squares after turn 40.</b> If nobody's home has fallen, the squares are counted.</li>
     <li>If the squares are level, the realm with more food and gold in store wins. If that is level too, it is a draw.</li>
   </ol>
-  <p>The bar under the board shows the count as you play: your squares solid from the left, the rival's dotted from the right.</p>
+  <p>The bar at the top of the screen shows who is ahead. It grows from the middle, one block for each square more than the other side holds: to the left in red when you lead, to the right in blue when the rival does. The line under it is the turns left.</p>
 </section>
 
 <section id="turn" class="prose">
   <h2>A turn</h2>
   <p>First your food and gold come in. Then you may <b>explore once</b>, which is free, and take <b>one action</b>. Then the rival does the same.</p>
   <ol class="steps">
-    <li>Move the cursor to a square and press fire.</li>
-    <li>A menu on the bottom line offers what you can do on that square and can pay for, with the price. Push up or down to choose, and fire to do it.</li>
-    <li>Left, right or BACK leaves the menu. END TURN passes.</li>
+    <li>Move the cursor to a square. The menu under the board shows, as small pictures, what you can do on that square and can pay for.</li>
+    <li>Hold fire and push left or right to move the white marker to the action you want. Its price shows above the menu: a dash for each 5 and a dot for each 1, under the food if it costs food and under the gold if it costs gold.</li>
+    <li>Tap fire to do it. A low note means the menu does not offer that action here.</li>
+    <li>The <kbd>&gt;</kbd> at the right ends your turn without an action. It takes two taps, so a stray tap does not cost you a turn: the first makes the marker blink, and moving the cursor takes it back.</li>
   </ol>
-  <p>When the rival has moved, the bottom line says what it did, as far as your realm can see.</p>
+  <p>The menu's pictures, left to right: <kbd>?</kbd> explore, a flag to claim, a fenced field for a farm, works with a chimney for a mine, a tower for a fort, a sword to attack, <kbd>&gt;</kbd> to end the turn. If an action is missing, you cannot do it on this square or cannot pay for it yet.</p>
+  <p>While the rival thinks the menu is dark. The square it changes flashes for two seconds, if your realm can see it or it changed hands.</p>
 
   <h3>What comes in each turn</h3>
   <table class="rules">
@@ -152,11 +154,14 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
 
   <h3>The controls</h3>
   <table class="rules">
-    <tr><td>Joystick</td><td>Move the cursor. In the menu, up and down choose</td></tr>
-    <tr><td>Fire</td><td>Open the menu on a square. In the menu, do what the bottom line says</td></tr>
-    <tr><td>RESET</td><td>Back to the title screen, to choose the rival and the land</td></tr>
+    <tr><td>Joystick</td><td>Move the cursor</td></tr>
+    <tr><td>Fire held, left or right</td><td>Move the marker along the menu</td></tr>
+    <tr><td>Fire tapped</td><td>Do the marked action. Twice to end the turn</td></tr>
+    <tr><td>RESET</td><td>Back to the title screen, with the settings as they were</td></tr>
+    <tr><td>Left difficulty</td><td>B striped, A filled. Filled shimmers on a television</td></tr>
+    <tr><td>TV type</td><td>Colour, or greys</td></tr>
   </table>
-  <p class="small">In the browser and in Stella: arrow keys, <kbd>Space</kbd> to fire, <kbd>F2</kbd> for RESET (<kbd>Fn</kbd>+<kbd>F2</kbd> on a Mac laptop).</p>
+  <p class="small">In the browser and in Stella: arrow keys, <kbd>Space</kbd> to fire, <kbd>F2</kbd> for RESET and <kbd>F1</kbd> for SELECT (hold <kbd>Fn</kbd> too on a Mac laptop).</p>
 </section>
 
 <section id="prices" class="prose">
@@ -187,6 +192,14 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
     <li><b>A fort shields its neighbours.</b> A square beside its owner's fort cannot be taken while the fort stands. Take the fort first. One fort beside a home keeps the home safe until the fort falls.</li>
     <li><b>No taking straight back.</b> A square taken by force cannot be taken back in the very next turn.</li>
   </ol>
+
+  <h3>When the rival takes a square of yours</h3>
+  <ol class="steps">
+    <li>On your next turn you cannot take it back. Do something else.</li>
+    <li>On the turn after, you can attack it, if you have the gold and it is not beside one of the rival's forts.</li>
+    <li>It comes back bare: what stood on it was lost when it fell. Taking it was that turn's action, so the turn after is the first you can build on it.</li>
+  </ol>
+  <p>The same goes for a claim. It is a turn's action, so the first you can build on a new square is the turn after, once you have the gold.</p>
 </section>
 
 <section id="start" class="prose">
@@ -199,11 +212,12 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
     <li><b>Mix it.</b> In the trials, a player that only claimed land, only built, or only made forts lost nearly every game. Claiming, building and attacking together won.</li>
     <li><b>One fort, by your home, when the rival comes near.</b> A fort on every border square costs too many turns.</li>
     <li><b>Attack what stands alone.</b> A rival square with none of its own beside it costs 4 gold. Each neighbour adds 3.</li>
-    <li><b>Watch the bar.</b> If no home falls, squares decide it at turn 40.</li>
+    <li><b>Keep your squares together.</b> Each square of yours beside another makes both dearer to take, so a line is stronger than one square pushed out in front.</li>
+    <li><b>Watch the bar at the top.</b> If no home falls, squares decide it at turn 40.</li>
   </ol>
 
   <h3>The rival</h3>
-  <p>On the title screen, push up or down to choose a line, and left or right to change it. PLAIN RIVAL is the easiest, then SHREWD, then SHARP. A PERSON is a second player, with the joystick passed between you. There are 32 lands.</p>
+  <p>On the title screen choose SETTINGS and press fire. Push up or down to choose a line, and left or right to change it. One small figure is you against the computer, at EASY, NORMAL or HARD. Two figures are two people, with the joystick passed between you. FOG OFF shows both sides the whole land from the start. There are 32 lands, each with a name. Fire goes back to the title, and START begins.</p>
   <p>The computer does not cheat. It sees only what its own realm has seen, and it pays the prices you pay.</p>
   <p><a class="btn" href="./#play">Play it</a></p>
 </section>

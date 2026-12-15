@@ -2,7 +2,7 @@
 
 Stake & Claim with the screen of the sixth look test ([`../hud-test/`](../hud-test/)): the board in colour, a picture in every square, and bars under it in place of the two lines of text.
 
-The rules, the computer's player and the 32 lands are the files of the one-colour game in [`../game/`](../game/). They are read from there and not copied, so the two builds play the same game. What is new here is the picture and the controls. `../game/` and the web page still hold the one-colour build.
+The rules, the computer's player and the 32 lands are the files of the one-colour game in [`../game/`](../game/). They are read from there and not copied, so the two builds play the same game. What is new here is the picture and the controls. Since 2026-12-15 this is the build the web page plays. `../game/` still holds the one-colour build, and the page keeps its ROM as a second download.
 
 ![The title screen](shots/title.png)
 

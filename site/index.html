@@ -130,7 +130,7 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
 
 <section id="play">
   <h2>Play the early build</h2>
-  <p class="sub">This is an early build, running in a 2600 emulator in your browser. It has all the rules and the computer rival. Every price in it is a first guess, and it may change after more play.</p>
+  <p class="sub">This is an early build, running in a 2600 emulator in your browser. It has all the rules and the computer rival, on a colour screen. Every price in it is a first guess, and it may change after more play.</p>
   <div class="player">
     <div class="screen" id="screen" tabindex="0" aria-label="The game screen. Click it, then use the arrow keys and Space.">
       <canvas id="tv"></canvas>
@@ -142,29 +142,30 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
     <div>
       <h3>Controls</h3>
       <table class="controls">
-        <tr><td>Arrows</td><td>On the title, up and down choose a line and left and right change it. In the game, move the cursor. In the menu, up and down choose, and left or right goes back</td></tr>
-        <tr><td><kbd>Space</kbd></td><td>Fire: start the game from the title. In the game, open the menu for the square under the cursor. In the menu, do what the bottom line says</td></tr>
-        <tr><td>SELECT</td><td>On the title, the next player 2</td></tr>
+        <tr><td>Arrows</td><td>On the title and the settings, up and down choose a line. In the game, move the cursor from square to square</td></tr>
+        <tr><td><kbd>Space</kbd></td><td>Fire. On the title, start the game or open the settings. In the game, a tap does the action the white marker is under</td></tr>
+        <tr><td><kbd>Space</kbd> held, left or right</td><td>In the game, moves the marker along the menu. In the settings, changes the chosen line</td></tr>
+        <tr><td>End of the turn</td><td>The <kbd>&gt;</kbd> at the right of the menu. It takes two taps: the first makes the marker blink, and moving the cursor takes it back</td></tr>
+        <tr><td>SELECT</td><td>On the title, the settings and back</td></tr>
         <tr><td>RESET</td><td>Back to the title</td></tr>
-        <tr><td>Picture</td><td>Solid or scanlines. On a console this is the left difficulty switch: A solid, B scanlines</td></tr>
       </table>
       <h3>Console</h3>
       <div class="switches" role="group" aria-label="Console switches">
         <button class="btn" id="select" type="button" disabled>SELECT</button>
         <button class="btn" id="reset" type="button" disabled>RESET</button>
-        <button class="btn" id="colour" type="button" disabled>Night / paper</button>
-        <button class="btn" id="solid" type="button" disabled>Picture: solid</button>
+        <button class="btn" id="colour" type="button" disabled>Colour / greys</button>
+        <button class="btn" id="solid" type="button" disabled>Picture: striped</button>
         <button class="btn" id="sound" type="button">Sound on</button>
       </div>
       <h3>The game</h3>
-      <p class="small">You are player 1, in the bottom left, with a solid border round your squares. The rival is in the top right, with a broken border. Dotted squares are land you have not seen. The top line shows whose turn it is, food, gold and the turn. The thin bar under the board is the score: your squares grow in from the left as a solid line, the rival's from the right as a dotted one. After the rival moves, the bottom line says what it did. Move to a square and press fire: the menu offers only what you can do there and can pay for. You get one action a turn. Take the rival's home and you win at once. If nobody has after 40 turns each, the realm with more squares wins. A gamepad works too.</p>
-      <p class="small">The ROM is 32K, cartridge type 3E, and plays in Stella. <a href="https://github.com/retroverse-studios/stake-and-claim/blob/main/game/README.md">The build's own page</a> has the rest.</p>
+      <p class="small">You are player 1, red, in the bottom left. The rival is blue, in the top right. Dark squares are land you have not seen, and a solid blue block is a square of the rival's you have not seen. Under each picture is a bar for the land: green plain, brown hill, dark green wood, light blue water. The bar at the top shows who is ahead, and under it the turns left. Under the board are your food, green, and your gold, yellow, then the menu: only what you can do on the cursor's square and can pay for, with the price of the marked action as dashes worth 5 and dots worth 1. A square that changes flashes. You get one action a turn. Take the rival's home and you win at once. If nobody has after 40 turns each, the realm with more squares wins. A gamepad works too.</p>
+      <p class="small">The ROM is 32K, cartridge type 3E, and plays in Stella. <a href="https://github.com/retroverse-studios/stake-and-claim/blob/main/game-colour/README.md">The build's own page</a> has the rest. The first build, in one colour with fine pictures and two lines of text, is still here: <a href="stake-and-claim-one-colour.bin" download>download it</a>, or read <a href="https://github.com/retroverse-studios/stake-and-claim/blob/main/game/README.md">its page</a>.</p>
     </div>
   </div>
   <div class="shots">
-    <figure><img src="assets/title.png" alt="The title screen: STAKE &amp; CLAIM in big letters over a row of small squares, then PLAYER 2 SHREWD RIVAL, LAND 03 and PRESS FIRE TO PLAY" loading="lazy"><figcaption>The title. Choose player 2 and one of 32 lands.</figcaption></figure>
-    <figure><img src="assets/start.png" alt="A board of 8 squares by 6 in one colour. Most squares are dotted. A home with a solid border is in the bottom left corner. Under the board, two lines of text" loading="lazy"><figcaption>The start. Most of the land is hidden.</figcaption></figure>
-    <figure><img src="assets/after-rival.png" alt="The board after the computer's move. A thin bar under the board has a short solid line at the left and a short dotted line at the right. The bottom line reads P2 CLAIMED OUT OF SIGHT" loading="lazy"><figcaption>After the rival has moved. The bottom line says what it did.</figcaption></figure>
+    <figure><img src="assets/title.png" alt="The title screen: STAKE in red and CLAIM in blue, in big blocks shaded from light to dark, then START and SETTINGS in small letters, and a small yellow house over the word HOME" loading="lazy"><figcaption>The title. Under the name, the game's pictures take turns with their words.</figcaption></figure>
+    <figure><img src="assets/settings.png" alt="The settings page: one small figure for one player, then NORMAL, FOG ON, SOUND ON and HIGHLANDS" loading="lazy"><figcaption>The settings: players, level, fog, sound and one of 32 named lands.</figcaption></figure>
+    <figure><img src="assets/midgame.png" alt="The board at turn 16: red squares with flags, a farm and a house in the lower left, blue squares across the top, coloured bars for the land under each, and under the board a green number, a yellow number and a red menu" loading="lazy"><figcaption>Turn 16 on Lakeland, red against blue. This picture is drawn by the Python model of the screen, which the tests hold the cartridge to.</figcaption></figure>
   </div>
 </section>
 
@@ -185,18 +186,18 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
     <div class="card"><b>Build</b><em>Costs gold</em><p>A farm for food, best on plain. A mine for gold, best on hill. A fort to hold a square and shield the ones beside it.</p></div>
     <div class="card"><b>Attack</b><em>Costs gold</em><p>Take a rival square beside yours. Wood, a fort and friendly neighbours make it dearer. A square beside a fort is safe until the fort falls.</p></div>
   </div>
-  <p class="sub" style="margin-top:1.2rem">Everything costs more as a realm grows, so a big realm has to choose. A square taken by force cannot be taken straight back.</p>
+  <p class="sub" style="margin-top:1.2rem">Everything costs more as a realm grows, so a big realm has to choose. A square taken by force cannot be taken back on the very next turn.</p>
 </section>
 
 <section id="rival">
   <h2>The rival</h2>
-  <p class="sub">The computer gives every move open to it a score and makes the best one. It does not cheat: it sees only the land its own realm has explored, and it pays the prices you pay. It answers in under a second.</p>
+  <p class="sub">The computer gives every move open to it a score and makes the best one. It does not cheat: it sees only the land its own realm has explored, and it pays the prices you pay. It answers in a second or two, and the square it changes flashes.</p>
   <div class="three">
-    <div class="card"><b>Plain</b><em>Easiest</em><p>More chance in what it picks, and less push towards you. It makes mistakes.</p></div>
-    <div class="card"><b>Shrewd</b><em>The cartridge starts here</em><p>Takes the best-scoring move every time.</p></div>
-    <div class="card"><b>Sharp</b><em>Hardest</em><p>Guards its home with a fort when you come near, forts a square you can afford to take, and saves up for your home.</p></div>
+    <div class="card"><b>Easy</b><em>Easiest</em><p>More chance in what it picks, and less push towards you. It makes mistakes.</p></div>
+    <div class="card"><b>Normal</b><em>The cartridge starts here</em><p>Takes the best-scoring move every time.</p></div>
+    <div class="card"><b>Hard</b><em>Hardest</em><p>Guards its home with a fort when you come near, forts a square you can afford to take, and saves up for your home.</p></div>
   </div>
-  <p class="sub" style="margin-top:1.2rem">Or play a second person, with the joystick passed between you. The cartridge holds 32 lands, chosen by number on the title screen. On each, the bottom half is the top half turned round, so neither side starts better off.</p>
+  <p class="sub" style="margin-top:1.2rem">Or play a second person, with the joystick passed between you. The cartridge holds 32 lands, chosen by name on the settings page: Highlands, Groves, Lakeland and the rest. The settings can also lift the fog, so both sides see the whole land from the start. On each land, the bottom half is the top half turned round, so neither side starts better off.</p>
 </section>
 
 <section id="made" class="prose">
@@ -208,6 +209,7 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
     <li><b>The rules in Python.</b> Played at the keyboard, and by computer players against each other on hundreds of lands. Those trials added three rules and turned down one of Michael's own ideas.</li>
     <li><b>Three test cartridges for the look.</b> One colour with fine pictures, bands of colour, and colour with chunky pictures. The first was chosen, because it can be read.</li>
     <li><b>The cartridge, held to the Python version.</b> A test plays whole games on the cartridge and compares it with the Python rules after every move. The rival has a Python copy too, and must choose the same move every time.</li>
+    <li><b>Colour, tried again.</b> With the game playing in one colour, three more look tests found a colour screen that reads: a picture in every square, the owner's colour, and bars in place of text. The game was moved onto it with the same rules under it, and that is the build on this page.</li>
   </ol>
   <p><a href="https://github.com/retroverse-studios/stake-and-claim/blob/main/MAKING-OF.md">MAKING-OF.md</a> tells it in order, with what was turned down and why. It is added to as the game changes.</p>
   <p>The game learns from the strategy games that came before it, among them <em>Civilization</em> by Sid Meier and Bruce Shelley and <em>Utopia</em> by Don Daglow. No code, names, maps, rules tables or artwork come from them. <a href="https://github.com/retroverse-studios/stake-and-claim/blob/main/PRIOR-ART.md">The prior-art list</a> has the details.</p>
@@ -278,21 +280,21 @@ footer { margin-top:3.5rem; border-top:1px solid var(--line); padding:1.6rem 0 2
   }
   hold(select, function (on) { player.select(on); });
   hold(reset, function (on) { player.reset(on); });
-  // The Colour/B&W switch stays where it is put: light on black, or ink on paper.
+  // The Colour/B&W switch stays where it is put: colour, or greys.
   var flipped = false;
   colour.addEventListener('click', function () {
     flipped = !flipped;
     player.colour(flipped);
     screen.focus();
   });
-  // The left difficulty switch: the solid picture (A), which draws half its
-  // columns each frame and which this player blends, or scanlines (B), which
-  // is how the cartridge starts on a console.
-  var isSolid = true;
+  // The left difficulty switch, in the game: striped (B), which is how the
+  // cartridge starts on a console, or filled (A), which draws every other
+  // frame a line lower and which this player blends.
+  var isSolid = false;
   solid.addEventListener('click', function () {
     isSolid = !isSolid;
     player.solid(isSolid);
-    solid.textContent = isSolid ? 'Picture: solid' : 'Picture: scanlines';
+    solid.textContent = isSolid ? 'Picture: filled' : 'Picture: striped';
     screen.focus();
   });
   var soundOn = true;
