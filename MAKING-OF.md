@@ -85,6 +85,8 @@ A third test put a chunky white picture in every coloured square, on an 8K cartr
 
 Later, with the game playing in one colour, I asked to try colour once more: a single letter in each square and one colour for each player. I said I liked the game as it was and only wanted to see it. That fourth test is the third one with letters for pictures and the whole square in its owner's colour. The letters came out striped and hard to read. I remembered that the colour test for another game of mine, County Seat, read better, and asked for a fifth test drawn that way: red letters for one player and blue for the other on black, with the land as a small coloured bar under each letter.
 
+That board read well, but it sat over the two lines of fine text and the two did not look like one screen. County Seat had dropped its text for bars made of the board's own blocks. I asked for a sixth test that does the same here, and added three ideas: chunky numbers are fine, a price can be dots and dashes, and a rival's move should flash on the board, since finding "D4" on the board from a line of text is work the eye should not have to do.
+
 The look test also changed the design: squares went from 12 dots by 12 to 12 by 10, so the board leaves room for the text.
 
 ## The cartridge, held to the Python version
