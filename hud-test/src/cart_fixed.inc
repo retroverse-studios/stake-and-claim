@@ -126,7 +126,7 @@ HudClr  ldy #RAM_DL
         sty $3E
         lda #0
 .l      dex
-        sta BRDW+NSQ,x
+        sta HUDW,x
         cpx pcnt
         bne .l
         ldy curslice
@@ -180,6 +180,14 @@ PutSq   lda #RAM_DL
 ; Where each player's four playfield bytes start in the bank: 64 apart.
 RegLo   .byte $00,$40,$80,$C0,$00,$40,$80,$C0
 RegHi   .byte 0,0,0,0,1,1,1,1
+
+; HudWr: A to byte X of the bars. Keeps X and A.
+HudWr   ldy #RAM_DL
+        sty $3E
+        sta HUDW,x
+        ldy curslice
+        sty $3F
+        rts
 
 ; BoardRd: A = square X of the board. BoardWr: A to square X. Both keep X.
         SUBROUTINE

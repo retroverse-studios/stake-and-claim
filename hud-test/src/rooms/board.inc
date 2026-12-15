@@ -1,10 +1,11 @@
 ; Board: the land, 8 squares by 6, each a letter of playfield blocks, with
 ; bars above and below it. The stick moves a cursor from square to square.
-; SELECT chooses the next action. Fire does it to the cursor's square, if
-; the player whose turn it is can pay. RESET starts again.
+; Fire held and the stick left or right chooses the action. Fire tapped
+; does it to the cursor's square, if the player whose turn it is can pay.
+; RESET starts again.
 ; The picture is made of cartridge RAM that ColKernel, in the fixed slice,
 ; reads line by line: 512 bytes for the board, of which BoardDraw writes
-; one square's share, and 180 for the bars.
+; one square's share, and 252 for the bars.
 
 B_SEED_TICKS    = 12            ; laying out 8 squares
 B_DRAW_TICKS    = 28            ; drawing one square
@@ -36,6 +37,7 @@ BoardInit
         sta hudlow
         lda #0
         sta shiftf
+        sta FH
         sta MPH
         lda #TURNS
         sta TURN
@@ -44,17 +46,17 @@ BoardInit
         sta STF,x
         dex
         bpl .st
-        lda #$FF                ; every part of the bars
+        lda #$FE                ; every part of the bars (the colours follow the turns)
         sta HDIRT
         lda #6*HUD_N            ; no lines and no colour yet,
         sta pcnt
         ldx #9*HUD_N
         jsr HudClr
-        ldx #NSQ+7*HUD_N-1      ; then each band's lines
-.hl     lda HudLines-[NSQ+6*HUD_N],x
-        jsr BoardWr
+        ldx #7*HUD_N-1          ; then each band's lines
+.hl     lda HudLines-[6*HUD_N],x
+        jsr HudWr
         dex
-        cpx #NSQ+6*HUD_N-1
+        cpx #6*HUD_N-1
         bne .hl
         rts
 
@@ -143,7 +145,7 @@ BoardSwitches
         beq .same
         sta BWLAST
         lda HDIRT
-        ora #$03
+        ora #$02
         sta HDIRT
 .same   lda SWCHB               ; the menu's dark lines are lit when the picture is filled
         and #$40
@@ -234,13 +236,25 @@ BoardInput
         sta nextroom
         rts
 .noreset
-        lda btnNew
-        and #$02                ; SELECT: the next action
-        beq .nosel
+        bit btn                 ; fire held, and the stick pushed left or right: the
+        bpl .up                 ; action before or the next. Fire let go with no push
+        lda FH                  ; between: do the action
+        bne .held
+        inc FH
+.held   lda joyNew
+        and #$C0
+        beq .done
+        asl                     ; carry: right
+        lda #2
+        sta FH
         jmp BoardNextAct
-.nosel  lda btnNew
-        bpl .stick
-        jmp BoardAct            ; fire: do it
+.up     lda FH
+        beq .stick
+        ldx #0
+        stx FH
+        cmp #1
+        bne .done
+        jmp BoardAct
 .stick  lda joy
         bne .push
         lda #1                  ; nothing pushed
@@ -287,17 +301,24 @@ BoardInput
         sta HDIRT
         rts
 
-; BoardNextAct: SELECT. The marker moves to the next action that can be
-; done here. Ending the turn always can.
+; BoardNextAct: the marker moves to the next action that can be done here
+; (carry set) or the one before (carry clear). Ending the turn always can.
         SUBROUTINE
 BoardNextAct
-.n      inc ACT
-        lda ACT
-        cmp #7
+        lda #1
+        bcs .d
+        lda #$FF
+.d      sta TMPX
+.n      lda ACT
+        clc
+        adc TMPX
+        bpl .p
+        lda #6
+.p      cmp #7
         bcc .ok
         lda #0
-        sta ACT
-.ok     ldx ACT
+.ok     sta ACT
+        tax
         jsr Legal
         bcc .n
         lda HDIRT
@@ -421,9 +442,8 @@ Legal   cpx #6
 BoardAct
         ldx ACT
         cpx #6
-        bne .sq
-        jmp BoardEndTurn
-.sq     jsr Legal
+        beq BoardEndTurn
+        jsr Legal
         bcc BoardNo
         jsr PayX                ; pay
         lda STF,x
@@ -638,24 +658,37 @@ HudUnit lda HDIRT
         lda HDIRT               ; then the first, and that is all
         and #$DF
         sta HDIRT
-.keep   lda MPH
-        clc
-        adc #MENU_N/2-1
-        tay
-        lda #MENU_N/2
-        sta HN
-.ml     sty GC
+.keep   ldy MPH                 ; MenuV is in the bars' order: a table's five rows, then the next table's
+        ldx #1*HUD_N+HB_MENU
         tya
-        and #$03
-        tax
-        lda MenuV,y
-        and MM,x
-        ldx MenuX,y
-        jsr BoardWr
-        ldy GC
-        dey
-        dec HN
+        beq .first
+        ldx #3*HUD_N+HB_MENU
+        lda #2
+.first  sta TMP2                ; which of the four tables: its bits of MM
+        lda #2
+        sta HN
+.mo     lda #5
+        sta GC
+.ml     sty TMP
+        ldy TMP2
+        lda MM,y
+        ldy TMP
+        and MenuV,y
+        jsr HudWr               ; a row is two bands: the dark line, and the lit one
+        inx
+        jsr HudWr
+        ldy TMP
+        inx
+        iny
+        dec GC
         bne .ml
+        txa
+        clc
+        adc #HUD_N-10
+        tax
+        inc TMP2
+        dec HN
+        bne .mo
         rts
 .mark   lda HDIRT
         and #$10
@@ -667,14 +700,14 @@ HudUnit lda HDIRT
 .cl     sty TMP
         ldx MarkClr,y
         lda #0
-        jsr BoardWr
+        jsr HudWr
         ldy TMP
         dey
         bpl .cl
         ldy ACT
         ldx MarkX,y
         lda MarkV,y
-        jmp BoardWr
+        jmp HudWr
 .price  lda HDIRT
         and #$08
         beq .num
@@ -684,35 +717,27 @@ HudUnit lda HDIRT
         jmp HudPrice
 .num    lda HDIRT
         and #$04
-        beq .col
+        beq .turn
         lda HDIRT               ; food and gold
         and #$FB
         sta HDIRT
         ldx WHO
         lda STF,x
-        ldy #NSQ+1*HUD_N+HB_DIGIT+4
+        ldy #1*HUD_N+HB_DIGIT+9
         jsr HudNum
         ldx WHO
         lda STG,x
-        ldy #NSQ+4*HUD_N+HB_DIGIT+4
+        ldy #4*HUD_N+HB_DIGIT+9
         jmp HudNum
-.col    lda HDIRT
-        lsr
-        bcc .turn
-        asl                     ; the colours, once the rest is there
+.turn   lda HDIRT
+        and #$02
+        beq .col
+        lda HDIRT               ; the turns left. Its colour is whose turn it is,
+        and #$FD                ; so all the colours are set again after it
+        ora #$01
         sta HDIRT
-        ldx #NSQ+8*HUD_N+HB_LOW-1       ; both tables in one go: HudCR follows HudCL
-.c1     lda HudCL-[NSQ+7*HUD_N],x
-        ldy BWLAST
-        bne .cw
-        and #$0F                ; black and white: the colour's brightness only
-.cw     jsr BoardWr
-        dex
-        cpx #NSQ+7*HUD_N
-        bne .c1
-        rts
-.turn   lda #0                  ; the turns left, in the colour of whose turn it is
-        sta HDIRT
+        lda #0
+        sta CPH
         lda TURN
         sta TMP
         ldx #0
@@ -732,9 +757,9 @@ HudUnit lda HDIRT
         cmp #1
         beq .pf1
         lda BarLo,y
-        jmp .w
+        bcs .w                  ; (the compare left carry set, here and below)
 .pf1    lda BarHi,y
-        jmp .w
+        bcs .w
 .pf0    lda BarLo,y
         asl
         asl
@@ -744,51 +769,60 @@ HudUnit lda HDIRT
         lda TurnX,x
         tax
         pla
-        jsr BoardWr
+        jsr HudWr
         ldx TMPX
         inx
         cpx #6
         bne .tl
-        ldx WHO
-        lda WhoCol,x
-        ldy BWLAST
-        bne .tw
-        lda WhoBW,x
-.tw     sta TMP
-        ldx #NSQ+7*HUD_N+HB_TOP
-        jsr BoardWr
-        ldx #NSQ+8*HUD_N+HB_TOP
-        jsr BoardWr
-        lda #0                  ; the menu in the same colour: its lit lines, and
-        ldy FLAST               ; its dark ones too if the picture is filled
-        beq .gap
-        lda TMP
-.gap    sta TMP2
-        lda #9
-        sta TMPX
-.mc     lda TMPX
-        lsr
-        lda TMP
-        bcs .lit
-        lda TMP2
-.lit    sta GC
-        lda TMPX
-        clc
-        adc #NSQ+7*HUD_N+HB_MENU
-        tax
-        lda GC
-        jsr BoardWr
-        txa
-        adc #HUD_N
-        tax
-        lda GC
-        jsr BoardWr
-        dec TMPX
-        bpl .mc
+        rts
+.col    ldx CPH                 ; the colours, 14 bytes a unit, from the end of the two tables
+        bne .go
+        ldx #9*HUD_N
+.go     txa
+        sec
+        sbc #14
+        sta TMP                 ; where this unit stops
+        cmp #7*HUD_N
+        bne .more
+        lda #0                  ; the last unit
+        sta HDIRT
+.more   sta CPH
+.c1     dex
+        lda HudCL-[7*HUD_N],x
+        jsr ColOf
+        jsr HudWr
+        cpx TMP
+        bne .c1
         rts
 
-; HudNum: the number A, two digits, to the bands' byte at Y and the four
-; below it. No tens digit under 10.
+; ColOf: the colour a band has now, from its byte in HudCL or HudCR. Bit 0
+; marks a band that is dark unless the picture is filled. 2 is the colour
+; of the player whose turn it is. Black and white: the brightness only.
+; Keeps X.
+        SUBROUTINE
+ColOf   lsr
+        bcc .lit
+        ldy FLAST
+        bne .lit
+        lda #0
+        rts
+.lit    asl
+        cmp #2
+        bne .n
+        ldy WHO
+        lda WhoCol,y
+        ldy BWLAST
+        bne .r
+        ldy WHO
+        lda WhoBW,y
+        rts
+.n      ldy BWLAST
+        bne .r
+        and #$0F
+.r      rts
+
+; HudNum: the number A, two digits, to the bands' byte at Y and the nine
+; below it, two a row. No tens digit under 10.
         SUBROUTINE
 HudNum  sty TMPX
         ldx #$FF
@@ -824,7 +858,10 @@ HudNum  sty TMPX
 .no     ldx TMP
         ora Digit,x
         ldx TMPX
-        jsr BoardWr
+        jsr HudWr
+        dex                     ; and the line under it, lit if the picture is filled
+        jsr HudWr
+        dec TMPX
         dec TMPX
         inc TMP
         inc GC
@@ -874,26 +911,26 @@ HudPrice
 .wr     lda #0                  ; nothing under the other number
         ldy HPC
         ldx .off1,y
-        jsr BoardWr
+        jsr HudWr
         inx                     ; the next table's byte is HUD_N on
         txa
         clc
         adc #HUD_N-1
         tax
         lda #0
-        jsr BoardWr
+        jsr HudWr
         lda HP1
         ldy HPC
         ldx .on1,y
-        jsr BoardWr
+        jsr HudWr
         txa
         clc
         adc #HUD_N
         tax
         lda HP2
-        jmp BoardWr
-.off1   .byte NSQ+4*HUD_N+HB_PRICE
-.on1    .byte NSQ+1*HUD_N+HB_PRICE, NSQ+4*HUD_N+HB_PRICE
+        jmp HudWr
+.off1   .byte 4*HUD_N+HB_PRICE
+.on1    .byte 1*HUD_N+HB_PRICE, 4*HUD_N+HB_PRICE
 ; The next block, lit if carry is set. PF1 shows its bit 7 first and PF2
 ; its bit 0, so the first eight roll in from the right and the rest from
 ; the left. Keeps X.

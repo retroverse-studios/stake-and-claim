@@ -16,7 +16,7 @@ KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
 KIT_NO_DOTS         = 1
 KIT_SCANLINES       = 1
-KIT_KEEP_SELECT     = 1         ; SELECT chooses the action
+KIT_KEEP_SELECT     = 1         ; SELECT does nothing here: the kit is not to use it
 
         include "kit_defs.inc"
 
@@ -24,13 +24,14 @@ ROOM_BOARD      = 0
 RAM_DL          = 1             ; the RAM bank the board's lines are read from
 DL              = $F000         ; 512 bytes: 2 players, 4 playfield bytes, 64 rows
 DLW             = $F400         ; the same, to write
-BRD             = $F200         ; the board, a byte a square
-BRDW            = $F600
+BRD             = $F300         ; the board, a byte a square
+BRDW            = $F700
 ; The bars: HUD_N bands, each six playfield bytes shown for a number of
 ; lines, with a colour for each half of the screen. Nine tables of HUD_N
-; bytes, after the board in the same page, so BoardWr writes them too.
-HUD_N           = 23
-HUD             = BRD + NSQ
+; bytes, a page of their own.
+HUD_N           = 28
+HUD             = $F200
+HUDW            = $F600
 HA              = HUD
 HB              = HUD + HUD_N
 HC              = HUD + 2*HUD_N
@@ -44,9 +45,9 @@ HColR           = HUD + 8*HUD_N
 HB_MARK2        = 1             ; the bar under the chosen action
 HB_MENU         = 2             ; the actions' pictures: ten bands of a line, the bottom row first, each row a dark line and a lit one
 HB_PRICE        = 13            ; the price: dots and dashes
-HB_DIGIT        = 15            ; food and gold: five bands, the bottom row first
-HB_LOW          = 20            ; where the run under the board starts
-HB_TOP          = 22            ; the turns left, above the board
+HB_DIGIT        = 15            ; food and gold: ten bands of a line, as the menu's
+HB_LOW          = 25            ; where the run under the board starts
+HB_TOP          = 27            ; the turns left, above the board
 NSQ             = 48
 HOME1           = 40            ; A6
 HOME2           = 7             ; H1

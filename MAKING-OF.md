@@ -87,6 +87,19 @@ Later, with the game playing in one colour, I asked to try colour once more: a s
 
 That board read well, but it sat over the two lines of fine text and the two did not look like one screen. County Seat had dropped its text for bars made of the board's own blocks. I asked for a sixth test that does the same here, and added three ideas: chunky numbers are fine, a price can be dots and dashes, and a rival's move should flash on the board, since finding "D4" on the board from a line of text is work the eye should not have to do.
 
+The sixth test went through several rounds in a day, each after I had looked at it:
+
+- **Letters became pictures.** I read the menu's M as an H, and said that if shapes were coming they should be the same on the board and in the menu. A claimed square is now a flag, a farm a fenced field, a mine a works with a chimney, a fort a tower and the home a house. The last three are County Seat's.
+- **The menu shows only what can be done.** I suggested that an action you cannot do on a square should be missing or broken. Now each action keeps its place and the ones you cannot do, or cannot pay for, are dark. A white line under one marks the choice; the line that was also above it went.
+- **The menu moved onto the joystick.** Stepping through it with the console's SELECT switch felt clumsy. Now you hold the button and push left or right to choose, let go, and tap the button to do it.
+- **The menu took the player's colour**, so a fort in the menu is the colour of the fort it puts on the board.
+- **Striped or filled.** The board's pictures are lit on every other TV line. On my monitor the flickering kind of picture looks solid, so I asked for that choice here too, and then for the menu and the numbers to be striped the same way as the board.
+- **Black and white.** I asked whether it worked. It did not; now the TV type switch gives greys.
+
+Two things went wrong along the way and were found by the test, not by me. One frame in about 15,000 came out too long, because working out the new menu and redrawing it took more time than one slice of a frame has; the work was split in two. And the first frame after switching on could hang, because a new variable was read before it was set.
+
+The numbers show only the stores of the player whose turn it is, and the words for a square's land are gone. Whether the game takes this screen is not decided.
+
 The look test also changed the design: squares went from 12 dots by 12 to 12 by 10, so the board leaves room for the text.
 
 ## The cartridge, held to the Python version
@@ -143,5 +156,7 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | I asked whether the rules are balanced. About 11,000 simulated games between nine plans: no one plan wins, but moving first is worth too much, and forts and Explore are little used |
 | 14 Dec 2026 | Forts: cheaper and stronger forts changed nothing in trials. New rule: a fort shields the squares beside it. The sharp rival guards its home with one |
 | 14 Dec 2026 | The first move evened out (no income in the first realm's first turn, 2 gold for the second). Explore made free once a turn, my suggestion, after trials showed it helped |
+| 14 Dec 2026 | Colour tried again: a fourth look test with a letter in each square, then a fifth drawn the way County Seat's colour test is |
+| 15 Dec 2026 | A sixth look test: the fifth's board with chunky numbers, price dots and a menu in place of the text. Letters became pictures. Striped or filled, and black and white, on the console's switches |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

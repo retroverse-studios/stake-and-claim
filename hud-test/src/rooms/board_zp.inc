@@ -33,6 +33,8 @@ HPA     ds 1                    ; the price
 HPC     ds 1                    ; and what it is paid in: 0 food, 1 gold
 BWLAST  ds 1                    ; the TV type switch when the colours were last set: 8 colour, 0 black and white
 FLAST   ds 1                    ; and the left difficulty switch: $40 filled, 0 striped
+FH      ds 1                    ; fire: 0 up, 1 held, 2 held and the menu moved
+CPH     ds 1                    ; where the colours have got to: 0, not started
 MPH     ds 1                    ; which half of the menu's bytes is written next: 0 or 20
 LA      ds 1                    ; the action being asked about
 NV      ds 1                    ; what it would make of the square

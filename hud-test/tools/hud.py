@@ -19,7 +19,8 @@ left half of a line has one colour and the right half another.
     1    dark
     126  the board, 21 lines a row of squares
     1    dark
-    10   food, green, on the left; gold, yellow, on the right
+    10   food, green, on the left; gold, yellow, on the right, lit on every
+         other line as the board is
     3    dark
     2    the price of the chosen action for the square under the cursor: a
          dot is 1 and a dash is 5, under the number it is paid from
@@ -72,7 +73,7 @@ def colour(c, bw=False):
 # Pictures, not letters. The house, the works and the tower are County
 # Seat's colour test's.
 LETTERS = [
-    "#.. ### ### #.. #..",      # bare: a flag on a pole, the claim
+    "... ##. ##. #.. #..",      # bare: a small flag on a pole, the claim
     "### #.# #.# #.# ###",      # a farm: a fenced field
     "#.. #.. #.# ### ###",      # a mine: works with a chimney
     "#.# ### ### ### ###",      # a fort: a tower with battlements
@@ -203,13 +204,13 @@ INCOME = 2                              # food and gold at the start of a turn
 STORE_MAX = 99
 FLASH = 48                              # frames a changed square flashes
 
-HUD_N = 23
-HB_MARK2, HB_MENU, HB_PRICE, HB_DIGIT, HB_LOW, HB_TOP = 1, 2, 13, 15, 20, 22
-# The menu is ten bands of a line: each row of its pictures is a lit line
-# and then a line that is dark, as the board's are, or lit too when the
-# picture is filled.
-BAND_LINES = [0, 1] + [1] * 10 + [3, 2, 3, 2, 2, 2, 2, 2, 1, 0, 2]
-BAND_COL = ["  ", "NN"] + ["  "] * 10 + ["  ", "fg", "  ", "fg", "fg", "fg", "fg", "fg", "  ", "  ", "  "]
+HUD_N = 28
+HB_MARK2, HB_MENU, HB_PRICE, HB_DIGIT, HB_LOW, HB_TOP = 1, 2, 13, 15, 25, 27
+# The menu and the numbers are ten bands of a line each: a row of their
+# blocks is a lit line and then a line that is dark, as the board's are, or
+# lit too when the picture is filled.
+BAND_LINES = [0, 1] + [1] * 10 + [3, 2, 3] + [1] * 10 + [1, 0, 2]
+BAND_COL = ["  ", "NN"] + ["  "] * 10 + ["  ", "fg", "  "] + ["fg"] * 10 + ["  ", "  ", "  "]
 assert len(BAND_LINES) == len(BAND_COL) == HUD_N
 assert sum(BAND_LINES[1:HB_LOW + 1]) == 30
 
@@ -265,10 +266,11 @@ def result(st, act):
     return (byte & 0xF3) | (act << 2)
 
 
-def select(st):
-    """SELECT: the next action that can be done here."""
+def select(st, step=1):
+    """Fire held and the stick pushed right: the next action that can be
+    done here. Left: the one before."""
     while True:
-        st.act = (st.act + 1) % 7
+        st.act = (st.act + step) % 7
         if result(st, st.act) is not None:
             return
 
@@ -307,8 +309,8 @@ def band_blocks(st, band, all=False):
 
     if band == HB_TOP:
         put(0, "#" * st.left)
-    elif HB_DIGIT <= band < HB_DIGIT + 5:
-        r = HB_DIGIT + 4 - band
+    elif HB_DIGIT <= band < HB_DIGIT + 10:
+        r = (HB_DIGIT + 9 - band) // 2
         for at, n in ((4, st.food[st.who]), (24, st.gold[st.who])):
             if n >= 10:
                 put(at, DIGITS[n // 10].split()[r])
@@ -329,10 +331,25 @@ def band_blocks(st, band, all=False):
 def band_colours(st, band):
     if band == HB_TOP:
         return "WE"[st.who] * 2
+    if gap(band) and not st.filled:
+        return "  "
     if HB_MENU <= band < HB_MENU + 10:      # the menu, in the colour of whose turn it is
-        lit = (band - HB_MENU) % 2 == 1 or st.filled
-        return "WE"[st.who] * 2 if lit else "  "
+        return "WE"[st.who] * 2
     return BAND_COL[band]
+
+
+def gap(band):
+    """A band that is dark unless the picture is filled: the line under a
+    row of the menu's blocks or the numbers'."""
+    return ((HB_MENU <= band < HB_MENU + 10 and (band - HB_MENU) % 2 == 0)
+            or (HB_DIGIT <= band < HB_DIGIT + 10 and (band - HB_DIGIT) % 2 == 0))
+
+
+def rom_colour(band, side):
+    """A band's byte in the cartridge's table of colours: the colour, or 2
+    for the colour of whose turn it is, and 1 more for a gap."""
+    who = band == HB_TOP or HB_MENU <= band < HB_MENU + 10
+    return (2 if who else colour(BAND_COL[band][side])) + gap(band)
 
 
 def six(blocks):
@@ -348,7 +365,7 @@ def six(blocks):
 
 
 def hud_ram(st):
-    """The 180 bytes the bars are drawn from: nine tables of HUD_N."""
+    """The 252 bytes the bars are drawn from: nine tables of HUD_N."""
     ram = [0] * (9 * HUD_N)
     for band in range(HUD_N):
         for k, v in enumerate(six(band_blocks(st, band))):
@@ -398,28 +415,27 @@ def write(gen):
         for g in DIGIT_GLYPHS:
             f.write("        .byte %s\n" % dotbytes([REV4[n] for n in g]))
         st = State()
-        f.write("; The bars. Where a byte goes is its place after the board in cartridge RAM.\n")
+        f.write("; The bars. Where a byte goes is its place in the bars' page of cartridge RAM.\n")
         f.write("HudLines .byte %s\n" % ", ".join(str(v) for v in BAND_LINES))
-        f.write("HudCL   .byte %s\n" % dotbytes([COLOURS.get(c[0], 0) for c in BAND_COL]))
-        f.write("HudCR   .byte %s\n" % dotbytes([COLOURS.get(c[1], 0) for c in BAND_COL]))
-        where, what = [], []
+        f.write("HudCL   .byte %s\n" % dotbytes([rom_colour(b, 0) for b in range(HUD_N)]))
+        f.write("HudCR   .byte %s\n" % dotbytes([rom_colour(b, 1) for b in range(HUD_N)]))
+        what = []
+        for k in (1, 2, 3, 4):
+            for band in range(HB_MENU, HB_MENU + 10, 2):
+                what.append(six(band_blocks(st, band, all=True))[k])
+                assert what[-1] == six(band_blocks(st, band + 1, all=True))[k]
         for band in range(HB_MENU, HB_MENU + 10):
-            for k, v in enumerate(six(band_blocks(st, band, all=True))):
-                if k in (1, 2, 3, 4):
-                    where.append(N + k * HUD_N + band)
-                    what.append(v)
-                else:
-                    assert v == 0
-        f.write("MENU_N  = %d\n" % len(where))
-        f.write("MenuX   .byte %s\n" % ", ".join(str(v) for v in where))
+            assert six(band_blocks(st, band, all=True))[0] == six(band_blocks(st, band, all=True))[5] == 0
+        f.write("MENU_N  = %d\n" % len(what))
+        f.write("; The menu's blocks: a table's five rows, the bottom one first, then the next table's.\n")
         f.write("MenuV   .byte %s\n" % dotbytes(what))
-        f.write("MarkClr .byte %s\n" % ", ".join(str(N + k * HUD_N + band)
+        f.write("MarkClr .byte %s\n" % ", ".join(str(k * HUD_N + band)
                                                  for band in (HB_MARK2,) for k in (1, 2, 3, 4)))
         mx, mv, ma = [], [], []
         for a in range(7):
             st.act = a
             (k, v), = [(k, v) for k, v in enumerate(six(band_blocks(st, HB_MARK2))) if v]
-            mx.append(N + k * HUD_N + HB_MARK2)
+            mx.append(k * HUD_N + HB_MARK2)
             mv.append(v)
             ma.append(k - 1)
         f.write("MarkX   .byte %s\n" % ", ".join(str(v) for v in mx))
@@ -427,7 +443,7 @@ def write(gen):
         f.write("MarkV   .byte %s\n" % dotbytes(mv))
         f.write("ActCost .byte %s\n" % ", ".join(str(v) for v in ACT_COST))
         f.write("ActCur  .byte %s\n" % ", ".join(str(v) for v in ACT_GOLD))
-        f.write("TurnX   .byte %s\n" % ", ".join(str(N + k * HUD_N + HB_TOP) for k in range(6)))
+        f.write("TurnX   .byte %s\n" % ", ".join(str(k * HUD_N + HB_TOP) for k in range(6)))
         f.write("TurnCap .byte 4, 8, 8, 4, 8, 8\n")
         f.write("TurnKind .byte 0, 1, 2, 0, 1, 2\n")
         f.write("BarLo   .byte %s\n" % dotbytes([(1 << k) - 1 for k in range(9)]))

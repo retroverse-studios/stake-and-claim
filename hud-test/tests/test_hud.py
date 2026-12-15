@@ -4,7 +4,7 @@ in tools/hud.py.
     python3 tests/test_hud.py      (from hud-test/, after make)
 
 The kit's 6507 draws no picture. So this compares what the display routine
-reads from cartridge RAM, 512 bytes for the board and 180 for the bars,
+reads from cartridge RAM, 512 bytes for the board and 252 for the bars,
 with the model's, and counts the lines of every frame. `make shot` compares
 a real picture with the model.
 """
@@ -19,8 +19,8 @@ import hud as L                     # noqa: E402
 
 BANK = 1
 W, H, N = L.W, L.H, L.N
-BRD = 0x200
-HUD = BRD + N
+BRD = 0x300
+HUD = 0x200
 
 
 def main():
@@ -67,10 +67,16 @@ def main():
             y = min(H - 1, y + 1) if stick == "D" else max(0, y - 1) if stick == "U" else y
             st.cursor = y * W + x
 
+    def step(stick="R"):
+        """Hold fire, push the stick right or left, let both go: the menu moves and nothing is done."""
+        for held in ("", stick, stick, stick, "", ""):
+            lab.frame(held, fire=True)
+        lab.frames(3)
+
     def choose(act):
-        """SELECT until the marker is on the action. It must be one that can be done here."""
+        """Step the menu until the marker is on the action. It must be one that can be done here."""
         while st.act != act:
-            lab.press(select=True)
+            step()
             L.select(st)
             lab.frames(2)
 
@@ -122,7 +128,7 @@ def main():
             bad += not state_ok()
             menus.add(tuple(a for a in range(7) if L.result(st, a) is not None))
             for _ in range(7):
-                lab.press(select=True)
+                step()
                 L.select(st)
                 lab.frames(3)
                 bad += not state_ok()
@@ -131,8 +137,20 @@ def main():
                 move("R" if y % 2 == 0 else "L")
         if y < H - 1:
             move("D")
-    r.append((bad == 0, "on every square the menu shows only what can be done there, SELECT stops only on those, "
+    r.append((bad == 0, "on every square the menu shows only what can be done there, fire and right stops only on those, "
               "and the marker and price are the model's" + (f"; {bad} are not" if bad else "")))
+    move("U")                           # A5, player 1's: several actions can be done
+    back = []
+    for _ in range(7):
+        step("L")
+        L.select(st, -1)
+        lab.frames(3)
+        back.append(state_ok())
+    r.append((all(back), "fire held and the stick pushed left walks the menu the other way"))
+    lab.press("R", fire=True)           # pushed together, and held: one step, and nothing done
+    L.select(st)
+    lab.frames(3)
+    r.append((state_ok(), "and fire let go after a push does nothing to the square"))
     r.append((len(menus) >= 4 and (0, 2) in prices and (0, 0) in prices,
               f"{len(menus)} different menus and {len(prices)} different prices were seen"))
 
@@ -247,7 +265,7 @@ def main():
     r.append((set(seen) == {(0, L.HB_LOW), (0x80, L.HB_LOW - 1)} and all(a != b for a, b in zip(seen, seen[1:])),
               "and every other frame the board is a line lower, with a dark line fewer under it"))
     move("R")
-    lab.press(select=True)
+    step()
     L.select(st)
     lab.frames(20)
     r.append((state_ok(), "and the controls work as before"))
