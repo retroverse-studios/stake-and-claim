@@ -156,7 +156,7 @@ Running it from a cartridge on a real Atari 2600 is still to come.
 
 ## What is still open
 
-There is no manual. Open questions include whether fights should have chance in them, whether hidden land earns its place and whether the land is called Marchland. Every price in the game is a first guess until more games have been played by a person.
+Open questions include whether fights should have chance in them, whether hidden land earns its place and whether the land is called Marchland. Every price in the game is a first guess until more games have been played by a person.
 
 ## Log
 
