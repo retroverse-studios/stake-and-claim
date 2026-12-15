@@ -20,6 +20,7 @@ A small turn-based strategy game for the **Atari 2600**. Two realms start in opp
 | [`game-colour/README.md`](game-colour/README.md) | The same game on the colour screen: the board in colour, a menu of pictures, and bars for the stores, the price and who is ahead |
 | [`look-test/`](look-test/), [`colour-test/`](colour-test/), [`shapes-test/`](shapes-test/), [`letters-test/`](letters-test/), [`lines-test/`](lines-test/), [`hud-test/`](hud-test/) | Six ROMs made to choose a look. The first was chosen. The fourth and fifth, colour with a letter in each square, were made later to look at again. The sixth puts chunky numbers, prices and a menu round the fifth's board in place of text |
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the game is built on, copied in |
+| [`tabletop/README.md`](tabletop/README.md) | The game as a board game for two: 3D files, printable boards and counters, and a rule book, all drawn from the game's tables |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |
 | [`art/README.md`](art/README.md) | The painting and how it was made |
 | [`site/`](site/) | The web page, published to GitHub Pages. `python3 tools/check_page.py` opens it in Chrome with no window and saves a picture |
