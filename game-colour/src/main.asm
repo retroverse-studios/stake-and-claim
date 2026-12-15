@@ -13,7 +13,8 @@ SLICES          = 16            ; 32K. Each slice is 2K; the last is the kit's f
 SL_MENU         = 0             ; room 1: the board and the controls
 SL_RULES        = 1             ; the rules and the computer's player, reached through FAR
 SL_TEXT         = 2             ; the bars and the opening position, reached through FART
-SL_TITLE        = 3             ; room 0: the title screen, where player 2 and the land are chosen
+SL_TITLE        = 3             ; room 0: the title screen, where the players and the land are chosen
+SL_WORDS        = 4             ; the title's words, reached through FARW
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
@@ -129,7 +130,9 @@ preg    = pbuf+27               ; which of the four playfield bytes the square i
 prow    = pbuf+28               ; its row of squares, times 21
 pkeep   = pbuf+29               ; the bits of that byte that are another square's
 pcnt    = pbuf+27               ; (HudClr's, when no square is being drawn)
-TP      = FOOD                  ; the title's: where it has got to in its picture
+TP      = FOOD                  ; the title's: where it has got to in its picture,
+TQ      = GOLD                  ; and the word it is drawing
+RIVAL   = PCNT                  ; the rival last chosen, kept while player 2 is a person: SET's low two bits
 
 ; Scratch, laid over pbuf. Nothing here lasts from one frame to the next.
 NB0     = pbuf+0                ; the squares north, east, south and west of one, from Nbrs.
@@ -190,6 +193,15 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         jsr FarCall
         ENDM
 
+; FARW label: call a routine in the title's words' slice, from the title's.
+        MAC FARW
+        lda #<{1}
+        sta FJ
+        lda #>{1}
+        sta FJ+1
+        jsr FarWords
+        ENDM
+
         seg code
 
         org SL_MENU * $800
@@ -218,8 +230,14 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         include "titletab.inc"
         ECHO "slice 3, the title:", [$F800 - *]d, "bytes free"
 
-        org 4 * $800
+        org SL_WORDS * $800
         rorg $F000
-        ds (SLICES - 5) * $800, $FF
+        include "rooms/words.inc"
+        include "titletext.inc"
+        ECHO "slice 4, the title's words:", [$F800 - *]d, "bytes free"
+
+        org 5 * $800
+        rorg $F000
+        ds (SLICES - 6) * $800, $FF
 
         include "kit_fixed.inc"

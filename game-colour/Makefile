@@ -42,7 +42,7 @@ run: $(ROM)
 	stella -bs 3E $(ROM)
 
 shot: $(ROM)
-	node $(CHECK) $(ROM) --cart 3E --frames 120
+	node $(CHECK) $(ROM) --cart 3E --frames 100
 	cp build/$(NAME).png build/title.png
 	$(PY) tools/shot_check.py --title build/title.png
 	node $(CHECK) $(ROM) --cart 3E --frames 300 --tap fire@60

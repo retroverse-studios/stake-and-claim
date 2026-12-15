@@ -356,3 +356,16 @@ FarCall sty curslice
         sta $3F
         rts
 .go     jmp (FJ)
+
+; FarWords: the same, from the title's slice to its words' and back.
+        SUBROUTINE
+FarWords
+        lda #SL_WORDS
+        sta curslice
+        sta $3F
+        jsr .go
+        lda #SL_TITLE
+        sta curslice
+        sta $3F
+        rts
+.go     jmp (FJ)

@@ -20,7 +20,7 @@ im = Image.open(name).convert("RGB")
 sx, sy = im.width // 160, im.height // 212
 px = [[im.getpixel((x * sx, y * sy)) for x in range(160)] for y in range(212)]
 lit = [[sum(p) >= 60 for p in row] for row in px]
-models = [S.title_screen()] if title else [S.full_screen(S.gen.new_game(2), S.View(), c) for c in (True, False)]
+models = [S.title_screen(S.Title())] if title else [S.full_screen(S.gen.new_game(2), S.View(), c) for c in (True, False)]
 first = next(i for i, line in enumerate(models[0]) if line.strip())
 top = next(y for y in range(212) if any(lit[y])) - first      # the model's first lines are dark
 best = None

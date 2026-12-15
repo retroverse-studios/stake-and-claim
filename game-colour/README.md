@@ -30,15 +30,61 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 
 ## The title screen
 
-The name in big blocks, a row of the game's own squares, and the two choices a game starts with, in the bars where the game keeps its numbers and its menu. There is no second page: both choices fit on this one.
+The name in big blocks. Under it one of the game's pictures with its word beside it, a new one every two seconds: HOME, EXPLORE, CLAIM, FARM, MINE, FORT, ATTACK, END. Then three choices, one to a line. The chosen line is white and the others dim.
+
+| Line | Choices |
+| --- | --- |
+| Players | 1 PLAYER, against the computer, or 2 PLAYERS, with the joystick passed between you |
+| Rival | PLAIN, SHREWD or SHARP, from the easiest to the hardest. With two players this line is not there |
+| Land | One of 32, by its name |
 
 | Control | What it does |
 | --- | --- |
-| Stick left or right, or SELECT | Who player 2 is. The blue pictures are a sword and 1, 2, 3 for the plain, shrewd and sharp rival, then two people. A white bar marks the choice |
-| Stick up or down | The land, 1 to 32, the green number. Held, it goes on |
-| Fire | Starts the game |
+| Stick up or down | Chooses a line |
+| Fire held, stick left or right | Changes the chosen line. On the land, held, it goes on. The stick alone does the same |
+| Fire tapped | Starts the game |
+| SELECT | 1 PLAYER or 2 PLAYERS |
 
 RESET in the game comes back here with the choices as they were.
+
+### The lands
+
+Every land is 48 squares, and each half is the other turned round, so neither side starts better off. The names are after what a land has most of. The numbers are how many squares of each kind it has.
+
+| | Name | Plain | Hill | Wood | Water |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Highlands | 14 | 22 | 8 | 4 |
+| 2 | Groves | 26 | 4 | 12 | 6 |
+| 3 | Common | 24 | 10 | 8 | 6 |
+| 4 | Ridges | 18 | 18 | 8 | 4 |
+| 5 | Meadows | 32 | 4 | 10 | 2 |
+| 6 | Fens | 30 | 6 | 4 | 8 |
+| 7 | Deepwood | 18 | 8 | 22 | 0 |
+| 8 | Prairie | 32 | 6 | 4 | 6 |
+| 9 | Downs | 30 | 8 | 4 | 6 |
+| 10 | Foothills | 22 | 14 | 8 | 4 |
+| 11 | Wildwood | 18 | 10 | 14 | 6 |
+| 12 | Ironhills | 18 | 16 | 8 | 6 |
+| 13 | Drywood | 28 | 6 | 14 | 0 |
+| 14 | Forest | 24 | 4 | 18 | 2 |
+| 15 | Thicket | 24 | 4 | 16 | 4 |
+| 16 | Lakeland | 24 | 4 | 6 | 14 |
+| 17 | Farmland | 30 | 6 | 10 | 2 |
+| 18 | Pines | 20 | 6 | 16 | 6 |
+| 19 | Timber | 22 | 8 | 14 | 4 |
+| 20 | Steppe | 30 | 8 | 8 | 2 |
+| 21 | Rivers | 24 | 8 | 6 | 10 |
+| 22 | Heartland | 24 | 10 | 10 | 4 |
+| 23 | Marshes | 22 | 6 | 8 | 12 |
+| 24 | Crags | 22 | 12 | 8 | 6 |
+| 25 | Bayou | 20 | 2 | 16 | 10 |
+| 26 | Frontier | 22 | 10 | 10 | 6 |
+| 27 | Wilds | 16 | 8 | 14 | 10 |
+| 28 | Mire | 16 | 8 | 14 | 10 |
+| 29 | Pastures | 32 | 6 | 6 | 4 |
+| 30 | Fields | 32 | 8 | 6 | 2 |
+| 31 | Delta | 22 | 8 | 8 | 10 |
+| 32 | Lowlands | 36 | 2 | 6 | 4 |
 
 ## The screen
 
@@ -70,7 +116,7 @@ When the game is over the fog lifts, the turns bar takes the winner's colour (wh
 
 `make shot` runs the opening in a second emulator and compares its picture with the model, block by block.
 
-On 2026-12-15 both passed. The test: 33 checks, 35,606 frames, every one 262 lines. The title screen's bytes against the model after each push of the stick, in black and white, and filled. Ten whole games on ten lands, four between two people and six against the cartridge's rival at its three levels; the rival made 243 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 160 times. The games ended in all three ways. The screenshots, of the title and of the opening: 0 of 159 lines differ from the model in each, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
+On 2026-12-15 both passed. The test: 36 checks, 36,669 frames, every one 262 lines. The title screen's bytes against the model: each of the eight pictures and words as it comes round, every choice changed with the stick, all 32 names, black and white, and filled. Ten whole games on ten lands, four between two people and six against the cartridge's rival at its three levels; the rival made 242 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 158 times. The games ended in all three ways. The screenshots, of the title and of the opening: 0 of 159 lines differ from the model in each, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
 
 Not checked by a program: the black and white and filled pictures as a TV shows them (their bytes are checked), and the sounds.
 

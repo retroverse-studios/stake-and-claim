@@ -1,29 +1,31 @@
-; Title: the game's name in big blocks, a row of its own squares, and in
-; the bars under them the two choices a game starts with.
+; Title: the game's name in big blocks; under it one of the game's pictures
+; with its word, a new one every two seconds; and three choices.
 ;
-;   Where food is in the game: the number of the land, 1 to NLANDS.
-;   Where the menu is: who player 2 is. A sword and 1, 2 or 3, for the
-;   plain, shrewd or sharp rival, or two people. A bar marks the choice.
+;   1 PLAYER or 2 PLAYERS
+;   PLAIN, SHREWD or SHARP: the rival, with one player
+;   the land, by its name
 ;
-; Left and right, or SELECT, change player 2. Up and down change the land.
-; Fire starts the game. The choices are in SET, which the board leaves
-; alone, so RESET in the game comes back here with them as they were.
+; Up and down choose a line: it turns white. Left and right change it, with
+; fire held or without. SELECT changes the players. Fire tapped starts the
+; game. The choices are in SET, which the board leaves alone, so RESET in
+; the game comes back here with them as they were.
 ;
 ; The screen is the board's: the same display routine reads the same
-; cartridge RAM. tools/screen.py holds the picture and is the model of
-; every byte.
+; cartridge RAM. The first choice is where the board's last row is, and the
+; other two are in the bars. tools/screen.py is the model of every byte.
 ;
-; This room borrows the board's variables: DP counts the pieces of the
-; picture drawn, TP is where in the picture's bytes it has got to, HDIRT
-; says which of the bars to draw, and BLINK counts frames, to shake the
-; computer's dice.
-;   HDIRT: $80 clear, $20 the choices' pictures, $10 the marker,
-;   $04 the land's number, $01 the colours.
+; This room borrows the board's variables: MSEL is the chosen line, DP
+; counts the pieces of the name drawn, TP is where in its bytes that has got
+; to, ACT is which picture and word shows, HDIRT says what to draw, and
+; BLINK counts frames, for the pictures and to shake the computer's dice.
+;   HDIRT: $80 clear the bars, $40 the picture and its word, $20 the land,
+;   $10 the rival, $08 the players, $02 the first choice's colour,
+;   $01 the bars' colours.
 
-T_PIC           = 24            ; pieces of the picture: 6 rows of 21 lines, 4 bytes across
-T_STEPS         = 30            ; and then each row's colours
+T_PIC           = 16            ; pieces of the name: 4 rows of 21 lines, 4 bytes across
+T_STEPS         = 21            ; and then the colours of five rows
 T_STEP_TICKS    = 24
-T_HUD_TICKS     = 40
+T_HUD_TICKS     = 46
 
         SUBROUTINE
 TitleInit
@@ -31,10 +33,15 @@ TitleInit
         sta DP
         sta SND
         sta AUDV0
-        sta MPH
         sta CPH
+        sta MSEL
+        sta ACT
+        sta FH
+        sta Q+1
+        sta Q+2
         lda #1
         sta RPT
+        sta BLINK
         lda #<TitlePic
         sta TP
         lda #>TitlePic
@@ -46,7 +53,11 @@ TitleInit
         lda SET                 ; the board's notice is not for here
         and #$7F
         sta SET
-        lda #$B5                ; all of the bars
+        and #$03                ; the rival, to come back to from two players
+        cmp #$02
+        beq .person
+        sta RIVAL
+.person lda #$FB                ; draw everything
         sta HDIRT
         jsr DlColClr            ; nothing shows until it is drawn
         lda #0
@@ -61,14 +72,14 @@ TitleWork
         bne .units
         jsr TitleSwitches
         jsr TitleInput
-.units  lda DP                  ; first the picture, a piece a unit
+.units  lda DP                  ; first the name, a piece a unit
         cmp #T_STEPS
         bcs .hud
         TIME_LEFT T_STEP_TICKS
         bcc .out
         jsr TitleStep
         jmp .units
-.hud    lda HDIRT               ; then the bars, a part a unit
+.hud    lda HDIRT               ; then the rest, a part a unit
         beq .out
         TIME_LEFT T_HUD_TICKS
         bcc .out
@@ -95,10 +106,10 @@ TitleSwitches
         cmp SWLAST
         beq .out
         sta SWLAST
-        lda HDIRT               ; the bars' colours again,
-        ora #$01
+        lda HDIRT               ; the choices' colours again,
+        ora #$03
         sta HDIRT
-        lda DP                  ; and the picture's, if they have been begun
+        lda DP                  ; and the name's, if they have been begun
         cmp #T_PIC
         bcc .out
         lda #T_PIC
@@ -113,85 +124,186 @@ TitleSwitches
         SUBROUTINE
 TitleInput
         inc BLINK
-        lda SND                 ; a sound ends
+        lda BLINK               ; the next picture and its word
+        and #T_ANIM-1
+        bne .same
+        ldx ACT
+        inx
+        cpx #N_ANIM
+        bcc .item
+        ldx #0
+.item   stx ACT
+        lda HDIRT
+        ora #$40
+        sta HDIRT
+.same   lda SND                 ; a sound ends
         beq .quiet
         dec SND
         bne .quiet
         lda #0
         sta AUDV0
 .quiet  lda btnNew
-        bpl .nofire
-        lda RND                 ; fire: how long the title was up shakes the dice,
+        and #$02                ; SELECT: the players
+        beq .nosel
+        jmp TitlePlayers
+.nosel  bit btn
+        bpl .up
+        lda FH                  ; fire held
+        bne .side
+        inc FH
+        bne .side
+.up     lda FH                  ; fire let go with no push between: the game begins
+        beq .line
+        ldx #0
+        stx FH
+        cmp #1
+        bne .line
+        lda RND                 ; how long the title was up shakes the dice
         eor BLINK
         sta RND
-        lda #0
-        sta AUDV0
-        lda #ROOM_BOARD         ; and the game begins
+        stx AUDV0
+        lda #ROOM_BOARD
         sta nextroom
         rts
-.nofire lda btnNew
-        and #$02                ; SELECT: the next player 2
-        bne .next
-        lda joyNew
-        bmi .next               ; right: the same
-        asl
-        bpl .land
-        lda #3                  ; left: the one before
-        bne .who
-.next   lda #1
-.who    clc
-        adc SET
-        and #$03
-        sta TMP
-        lda SET
-        and #$7C
-        ora TMP
-        sta SET
-        lda #$10
-        bne .changed
-.land   lda joy                 ; up and down: the land. Held, it goes on
+.line   lda joyNew              ; up and down, with fire up: the line above or below
         and #$30
+        beq .side
+        ldx MSEL
+        and #$10
+        beq .down
+        dex
+        bmi .side
+        cpx #1
+        bne .setl
+        jsr TitleTwo            ; with two players there is no rival to choose
+        bne .setl
+        dex
+        bpl .setl
+.down   inx
+        cpx #3
+        bcs .side
+        cpx #1
+        bne .setl
+        jsr TitleTwo
+        bne .setl
+        inx
+.setl   stx MSEL
+        lda #$03
+        jmp TitleChanged
+.side   lda joy                 ; left and right: change the line. On the land, held, it goes on
+        and #$C0
         bne .push
         lda #1
         sta RPT
         rts
 .push   lda joyNew
-        and #$30
+        and #$C0
         bne .first
+        lda MSEL
+        cmp #2
+        bne .out
         dec RPT
         bne .out
         lda #6
         bne .move
 .first  lda #20
 .move   sta RPT
-        lda SET
+        lda FH                  ; a push with fire held: letting go will not start the game
+        beq .dir
+        lda #2
+        sta FH
+.dir    ldy #1                  ; Y = 1 for right, $FF for left
+        bit joy
+        bmi .go
+        ldy #$FF
+.go     ldx MSEL
+        beq TitlePlayers
+        dex
+        beq TitleRival
+        lda SET                 ; the land: the next or the one before, and round
         lsr
         lsr
-        tax                     ; the land, 0 to NLANDS-1
-        lda joy
-        and #$10
-        beq .down
-        inx                     ; up: the next, and round to the first
-        cpx #NLANDS
+        sta TMP
+        tya
+        clc
+        adc TMP
+        bpl .lo
+        lda #NLANDS-1
+.lo     cmp #NLANDS
         bcc .set
-        ldx #0
-        beq .set
-.down   dex                     ; down: the one before, and round to the last
-        bpl .set
-        ldx #NLANDS-1
-.set    txa
-        asl
+        lda #0
+.set    asl
         asl
         sta TMP
         lda SET
         and #$03
         ora TMP
         sta SET
-        lda #$04
-.changed
+        lda #$20
+        jmp TitleChanged
+.out    rts
+
+; TitleTwo: Z set if player 2 is a person. Keeps X and Y.
+TitleTwo
+        lda SET
+        and #$03
+        cmp #$02
+        rts
+
+; TitlePlayers: one player, against the rival last chosen, or two.
+        SUBROUTINE
+TitlePlayers
+        jsr TitleTwo
+        bne .two
+        lda RIVAL
+        bpl .who                ; (always)
+.two    sta RIVAL
+        lda MSEL                ; there is no rival to choose now
+        cmp #1
+        bne .keep
+        dec MSEL
+.keep   lda #2
+.who    sta TMP
+        lda SET
+        and #$7C
+        ora TMP
+        sta SET
+        lda #$1B
+        bne TitleChanged
+
+; TitleRival: the next rival or the one before, Y = 1 or $FF: plain, shrewd,
+; sharp and round. In SET they are 3, 0 and 1.
+        SUBROUTINE
+TitleRival
+        lda SET
+        clc
+        adc #1
+        and #$03                ; 0 plain, 1 shrewd, 2 sharp
+        sta TMP
+        tya
+        clc
+        adc TMP
+        bpl .lo
+        lda #2
+.lo     cmp #3
+        bcc .ok
+        lda #0
+.ok     clc
+        adc #3
+        and #$03
+        sta RIVAL
+        sta TMP
+        lda SET
+        and #$7C
+        ora TMP
+        sta SET
+        lda #$10
+
+; TitleChanged: draw the parts in A again, and tick.
+TitleChanged
         ora HDIRT
         sta HDIRT
-        lda #8                  ; a tick
+        lda #8
         sta AUDC0
         lda #10
         sta AUDF0
@@ -199,10 +311,10 @@ TitleInput
         sta SND
         lda #6
         sta AUDV0
-.out    rts
+        rts
 
-; TitleStep: the next piece of the picture. Pieces 0 to T_PIC-1 are 21
-; lines of one of the four playfield bytes; the rest are a row's colours.
+; TitleStep: the next piece of the name. Pieces 0 to T_PIC-1 are 21 lines
+; of one of the four playfield bytes; the rest are a row's colours.
         SUBROUTINE
 TitleStep
         lda DP
@@ -231,9 +343,7 @@ TitleStep
         clc
         adc #20
         sta TMP                 ; the row's last line
-        lda SWLAST              ; 8 for colour, 0 for black and white
-        and #$08
-        sta GC
+        jsr TitleBase
         ldy #20
 .cl     lda (TP),y
         ora GC
@@ -253,85 +363,45 @@ TitleStep
 .same   inc DP
         rts
 
-; TitleHud: draw one of the parts of the bars asked for in HDIRT.
+; TitleBase: GC = where the colours start in TCols: 8 for colour, 0 for
+; black and white.
+TitleBase
+        lda SWLAST
+        and #$08
+        sta GC
+        rts
+
+; TitleHud: draw one of the parts asked for in HDIRT.
         SUBROUTINE
 TitleHud
         lda HDIRT
-        bpl .menu
+        bpl .words
         and #$7F                ; clear the six playfield bytes of every band
         sta HDIRT
         lda #2*HUD_N
         sta pcnt
         ldx #8*HUD_N
         jmp HudClr
-.menu   and #$20
-        beq .mark
-        lda MPH                 ; the choices' pictures, ten bytes a unit: first the
-        eor #10                 ; second half,
-        sta MPH
-        bne .keep
-        lda HDIRT               ; then the first, and that is all
-        and #$DF
-        sta HDIRT
-.keep   ldy MPH                 ; TMenu is in the bars' order: a table's five rows, then the next table's
-        ldx #O_B+HB_MENU
-        tya
+.words  and #$78
         beq .first
-        ldx #O_D+HB_MENU
-.first  lda #2
-        sta HN
-.mo     lda #5
-        sta HT3
-.ml     sty HT
-        lda TMenu,y
-        jsr HudWr               ; a row is two bands: the dark line, and the lit one
-        inx
-        jsr HudWr
-        ldy HT
-        inx
-        iny
-        dec HT3
-        bne .ml
-        txa
-        clc
-        adc #HUD_N-10
-        tax
-        dec HN
-        bne .mo
+        FARW WordsUnit
         rts
-.mark   lda HDIRT
-        and #$10
-        beq .num
-        lda HDIRT               ; the bar under the choice
-        and #$EF
-        sta HDIRT
-        lda #0
-        ldx #O_B+HB_MARK
-        jsr HudWr
-        ldx #O_C+HB_MARK
-        jsr HudWr
-        ldx #O_E+HB_MARK
-        jsr HudWr
-        lda SET
-        and #$03
-        tay
-        ldx TMarkX,y
-        lda TMarkV,y
-        jmp HudWr
-.num    lda HDIRT
-        and #$04
+.first  lda HDIRT
+        and #$02
         beq .col
-        lda HDIRT               ; the land's number, from 1
-        and #$FB
+        lda HDIRT               ; the first choice's lines: white if it is the chosen one
+        and #$FD
         sta HDIRT
-        lda SET
-        lsr
-        lsr
-        clc
-        adc #1
-        ldy #O_B+HB_DIGIT+9
-        jmp TitleNum
-.col    ldx CPH                 ; the colours, 16 bytes a unit, from the end of the two tables
+        jsr TitleBase
+        lda #0
+        jsr TitleShade
+        ldx #20
+.fl     sta pbuf,x
+        dex
+        bpl .fl
+        ldy #BLINES-1
+        jmp ColPut
+.col    ldx CPH                 ; the bars' colours, 16 bytes a unit, from the end of the two tables
         bne .go
         ldx #2*HUD_N
 .go     txa
@@ -341,86 +411,47 @@ TitleHud
         lda #0
 .more   sta HT                  ; where this unit stops
         sta CPH
-        bne .c1
+        bne .c0
         lda HDIRT               ; the last unit
         and #$FE
         sta HDIRT
+.c0     jsr TitleBase
 .c1     dex
-        lda THudC,x
-        jsr TitleCol
-        jsr HudWr
-        cpx HT
-        bne .c1
-        rts
-
-; TitleCol: the colour a band has now, from its code in THudC. Bit 0 marks
-; a band that is dark unless the picture is filled. Keeps X.
-        SUBROUTINE
-TitleCol
-        lsr
+        ldy #0                  ; the two tables are the same: each half of a band has its colour
+        cpx #HUD_N
+        bcc .left
+        ldy #HUD_N
+.left   sty HT2
+        txa
+        sec
+        sbc HT2
+        tay
+        lda THudC,y
+        lsr                     ; bit 0: a band that is dark unless the picture is filled
         bcc .lit
         tay
         lda SWLAST
         and #$40
-        bne .fill
-        rts                     ; A is 0
-.fill   tya
+        beq .put                ; A is 0: dark
+        tya
 .lit    tay
-        beq .ret                ; dark
-        lda SWLAST
-        and #$08
-        bne .c
-        iny
-        iny
-        iny
-.c      lda TBar-1,y
-.ret    rts
+        beq .put                ; dark
+        jsr TitleShade
+.put    jsr HudWr
+        cpx HT
+        bne .c1
+        rts
 
-; TitleNum: the number A, two digits, to the bands' byte at Y and the nine
-; below it, two a row. No tens digit under 10.
+; TitleShade: A = the colour of choice A's line: white if it is the chosen
+; one, dim if not. GC is TitleBase's. Keeps X.
         SUBROUTINE
-TitleNum
-        sty HX
-        ldx #$FF
-        sec
-.t      inx
-        sbc #10
-        bcs .t
-        adc #10
-        sta HT                  ; the ones, times 5
-        asl
-        asl
-        clc
-        adc HT
-        sta HT
-        stx HT2                 ; the tens, times 5
-        txa
-        asl
-        asl
-        clc
-        adc HT2
-        sta HT3
-        lda #5
-        sta HN
-.r      lda #0
-        ldx HT2
-        beq .no
-        ldx HT3
-        lda TDigit,x
-        asl
-        asl
-        asl
-        asl
-.no     ldx HT
-        ora TDigit,x
-        ldx HX
-        jsr HudWr
-        dex                     ; and the line under it, lit if the picture is filled
-        jsr HudWr
-        dec HX
-        dec HX
-        inc HT
-        inc HT3
-        dec HN
-        bne .r
+TitleShade
+        ldy #T_DIM
+        cmp MSEL
+        bne .dim
+        ldy #T_WHITE
+.dim    tya
+        ora GC
+        tay
+        lda TCols,y
         rts
