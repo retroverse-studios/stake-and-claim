@@ -4,7 +4,7 @@ A small turn-based strategy game for the **Atari 2600**. Two realms start in opp
 
 **The page:** https://stake-and-claim.retroverse.studio/
 
-**Status, 2026-12-14:** a brief, the rules in Python that can be played at the keyboard, three look tests, and a first build of the game that plays in the browser. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. It has a title screen, where the rival and the land are chosen, a bar that shows the score, and a line that says what the rival just did. It has no manual yet, and every price in it is a first guess.
+**Status, 2026-12-14:** a brief, the rules in Python that can be played at the keyboard, three look tests, and a first build of the game that plays in the browser. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. It has a title screen, where the rival and the land are chosen, a bar that shows the score, and a line that says what the rival just did. It has no manual yet, and every price in it is a first guess. Since 2026-12-15 there is a second build of the same game, in [`game-colour/`](game-colour/), on a colour screen with pictures and bars in place of the text. The page still plays the first build.
 
 ![The title screen](game/shots/title.png)
 
@@ -17,6 +17,7 @@ A small turn-based strategy game for the **Atari 2600**. Two realms start in opp
 | [`BRIEF.md`](BRIEF.md) | The idea, what is settled and why, and the open questions |
 | [`model/README.md`](model/README.md) | The rules in Python. Play at the keyboard with `python3 model/play.py`. Every price, and what the tournament between computer players found |
 | [`game/README.md`](game/README.md) | The cartridge build: how to build and play it, the controls, and what has been checked |
+| [`game-colour/README.md`](game-colour/README.md) | The same game on the colour screen: the board in colour, a menu of pictures, and bars for the stores, the price and who is ahead |
 | [`look-test/`](look-test/), [`colour-test/`](colour-test/), [`shapes-test/`](shapes-test/), [`letters-test/`](letters-test/), [`lines-test/`](lines-test/), [`hud-test/`](hud-test/) | Six ROMs made to choose a look. The first was chosen. The fourth and fifth, colour with a letter in each square, were made later to look at again. The sixth puts chunky numbers, prices and a menu round the fifth's board in place of text |
 | [`kit/KIT.md`](kit/KIT.md) | The lab kit the game is built on, copied in |
 | [`PRIOR-ART.md`](PRIOR-ART.md) | The games this one learns from, and their makers |

@@ -98,7 +98,17 @@ The sixth test went through several rounds in a day, each after I had looked at 
 
 Two things went wrong along the way and were found by the test, not by me. One frame in about 15,000 came out too long, because working out the new menu and redrawing it took more time than one slice of a frame has; the work was split in two. And the first frame after switching on could hang, because a new variable was read before it was set.
 
-The numbers show only the stores of the player whose turn it is, and the words for a square's land are gone. Whether the game takes this screen is not decided.
+The numbers show only the stores of the player whose turn it is, and the words for a square's land are gone.
+
+I said to move the game onto this screen. Before it started I was asked five things, and answered them:
+
+- You see your own food and gold only. With two people the numbers change with the turn.
+- The rival's move flashes on the board for a couple of seconds, and the menu is dark while it thinks.
+- The score is one bar at the top that grows from the middle, left for one side and right for the other, by how far ahead that side is. I did not think it needed numbers.
+- A price is dashes worth five each, with dots under them for what is left over.
+- Land I have not seen stays dark, but a square the rival holds there shows as a plain block in its colour. I can see how big the other realm is, and not what is in it.
+
+The new build is in `game-colour/`. It uses the first build's rules, rival and lands as they are, so the two cannot drift apart, and the first build stays until I have played this one. A check in a second emulator found a fault the build's own test could not: most of the board came out in one colour, because of the way the cartridge's extra memory behaves when the processor reads from the half that is meant for writing. The first emulator does not copy that behaviour, so every check there passed.
 
 The look test also changed the design: squares went from 12 dots by 12 to 12 by 10, so the board leaves room for the text.
 
@@ -158,5 +168,6 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | The first move evened out (no income in the first realm's first turn, 2 gold for the second). Explore made free once a turn, my suggestion, after trials showed it helped |
 | 14 Dec 2026 | Colour tried again: a fourth look test with a letter in each square, then a fifth drawn the way County Seat's colour test is |
 | 15 Dec 2026 | A sixth look test: the fifth's board with chunky numbers, price dots and a menu in place of the text. Letters became pictures. Striped or filled, and black and white, on the console's switches |
+| 15 Dec 2026 | I said to move the game onto the sixth test's screen. A second build, `game-colour/`, with the first build's rules under it: a bar for who is ahead, prices in dashes and dots, the rival's squares in the fog as plain blocks |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

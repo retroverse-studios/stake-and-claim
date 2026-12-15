@@ -4,13 +4,13 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 ## Where the project is
 
-*Stake & Claim* is a brief, the rules written in Python, three look tests, a first build of the game, a web page where that build plays in the browser, and one painting. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. It has a title screen, where the rival and the land are chosen. There is no manual yet.
+*Stake & Claim* is a brief, the rules written in Python, three look tests, a first build of the game, a web page where that build plays in the browser, and one painting. The build has all the rules, a computer rival at three levels, a second-player option and 32 lands. It has a title screen, where the rival and the land are chosen. A second build, in [`game-colour/`](game-colour/), puts the same rules on a colour screen. There is no manual yet.
 
 ## What generative AI models did
 
 - **Design.** Drafted the brief ([`BRIEF.md`](BRIEF.md)), the prior-art list, the README and the making-of page. Suggested the name from a short list. Proposed the size of the board, the four actions, every price, and the three rules that were added after the first trials.
 - **The rules in Python.** Wrote the model in [`model/`](model/): the rules, a way to play at the keyboard, six computer players, and a tournament that plays them against each other.
-- **Code.** Wrote the 6507 assembly of the three look tests and of the game in [`game/`](game/), and the Python tools that turn the model's lands, prices and pictures into tables for the cartridge.
+- **Code.** Wrote the 6507 assembly of the three look tests and of the game in [`game/`](game/) and [`game-colour/`](game-colour/), and the Python tools that turn the model's lands, prices and pictures into tables for the cartridge.
 - **The rival.** Proposed how the computer's player chooses a move, wrote it in assembly, and wrote a second copy in Python for the test to compare with.
 - **Tests.** Wrote the tests that play whole games on the cartridge and compare it with the model after every move. Ran the ROMs in two emulators with no window.
 - **Pictures in the game.** The pictures in the squares (hill, wood, water, farm, mine, fort, home) were drawn as text by a model.
@@ -37,6 +37,7 @@ The image model and the programs that run it, which other people made. The lab k
 - I check the work by playing it. I do not review the code line by line; the automated checks below do that job.
 - The Python model has 21 checks of its own, among them that no computer player uses land its realm has not seen. A tournament plays every pair of computer players on a hundred lands or more, and its results changed the rules three times.
 - The game is run in a cycle-exact model of the 6507 with a script at the joystick, beside the same rules in Python. Whole games are played, with two people and against the computer at each level. After every move the cartridge must agree with the model on the board, both stores, the turn and the menu. Every move the computer makes must be the move its Python copy makes with the same dice. All 32 lands must be laid out as the model draws them. The title screen's picture and choices, the score bar, and the line that says what the computer did are checked against the model too. Every frame must be 262 TV lines, and no read or write may stray. A fort laid out by hand must keep the square beside it from being taken. There are 42 checks.
+- The colour build is held to the same model in the same way, and after each move in some of its games the bytes its picture is drawn from are compared with a Python model of the screen. Its opening picture is also compared with that model in a second emulator, which found a fault in how the build wrote to the cartridge's memory that the first emulator cannot show.
 - Each look test has a test of its own that compares its picture with a model.
 - The web page was opened in Chrome with no window by a script ([`tools/check_page.py`](tools/check_page.py)), which switched the game on and saved a picture. The picture showed the game's opening board running in the page. Nothing was pressed in that check.
 
