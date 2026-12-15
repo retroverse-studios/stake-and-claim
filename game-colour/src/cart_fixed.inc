@@ -131,32 +131,19 @@ PutSq   lda #RAM_DL
 RegLo   .byte <DL, <(DL+128), <(DL+256), <(DL+384)
 RegHi   .byte >DL, >(DL+128), >(DL+256), >(DL+384)
 
-; ColRow: the colours of one row of squares' 21 lines. Y = the row's last
-; line. TMP = 8 for colour, 0 for black and white.
+; ColPut: the 21 colours in pbuf to the board's lines that end at line Y.
         SUBROUTINE
-ColRow  lda #RAM_DL
+ColPut  lda #RAM_DL
         sta $3E
         ldx #20
-.l      stx pcnt
-        lda LinePat,x
-        ora TMP
-        tax
-        lda Cols,x
+.l      lda pbuf,x
         sta DLCOLW,y
-        ldx pcnt
         dey
         dex
         bpl .l
         lda curslice
         sta $3F
         rts
-; Which colour each line of a row of squares has: the cursor's bar, five
-; rows of a picture (a line player 1's, a line player 2's), two lines for
-; each kind of land, the cursor's bar again, and a dark line.
-LinePat .byte 2, 0,1,0,1,0,1,0,1,0,1, 3,3,4,4,5,5,6,6, 2, 7
-; The board's colours: player 1, player 2, the cursor, plain, hill, wood,
-; water and dark. Black and white's, then colour's.
-Cols    COLS
 
 ; HudClr: 0 to the bars' bytes from X-1 down to pcnt.
         SUBROUTINE
@@ -191,57 +178,6 @@ DlColClr
         bpl .l
         ldy curslice
         sty $3F
-        rts
-
-; PutSquares: the two squares in pbuf to the picture. X = their first column
-; of 8 dots (0, 3, 6 or 9), Y = their top row as the kernel counts, 79 - row.
-; pbuf is three columns of ten rows, top row first.
-        SUBROUTINE
-PutSquares
-        stx PCOL
-        sty PTOP
-        lda #RAM_PIC
-        sta $3E
-        ldx #0
-.col    ldy PCOL
-        lda ColWLo,y
-        sta wp
-        lda ColWHi,y
-        sta wp+1
-        ldy PTOP
-        lda #10
-        sta PCNT
-.row    lda pbuf,x
-        sta (wp),y              ; never crosses a page: the kit's columns are laid so
-        dey
-        inx
-        dec PCNT
-        bne .row
-        inc PCOL
-        cpx #30
-        bne .col
-        lda curslice
-        sta $3F
-        rts
-
-; Switches: the console's switches, for the title. TV type: colour is light on black, black and white
-; is ink on paper. Left difficulty: B is scanlines, A is flicker.
-        SUBROUTINE
-Switches
-        lda SWCHB
-        and #$40
-        sta flicker
-        lda SWCHB
-        and #$08
-        beq .bw
-        lda #$00
-        ldx #LAMP
-        bne .set
-.bw     lda #PAPER
-        ldx #INK
-.set    sta COLUBK
-        stx COLUP0
-        stx COLUP1
         rts
 
 ; BoardRd: A = square X of the board. BoardWr: A to square X. X is under

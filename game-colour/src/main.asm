@@ -13,14 +13,13 @@ SLICES          = 16            ; 32K. Each slice is 2K; the last is the kit's f
 SL_MENU         = 0             ; room 1: the board and the controls
 SL_RULES        = 1             ; the rules and the computer's player, reached through FAR
 SL_TEXT         = 2             ; the bars and the opening position, reached through FART
-SL_TITLE        = 3             ; room 0: the title screen
+SL_TITLE        = 3             ; room 0: the title screen, where player 2 and the land are chosen
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
 KIT_NO_DOTS         = 1
 KIT_KEEP_SELECT     = 1
-KIT_DISPLAY_SWITCH  = 1         ; the title's picture: the left difficulty switch chooses scanlines or flicker
 
         include "kit_defs.inc"
         include "consts.inc"
@@ -33,9 +32,6 @@ NSQUARES        = 48
 HOME1           = 40            ; the home squares: A6, player 1's, and H1, player 2's
 HOME2           = 7
 
-LAMP            = $1C           ; the title's colour on black, with the TV type switch at colour
-PAPER           = $0E           ; the sheet and the ink, with it at black and white
-INK             = $00
 
 ; A square's byte:
 ;   bits 0-1  the land: plain, hill, wood, water
@@ -132,7 +128,8 @@ TMPX    = pbuf+26
 preg    = pbuf+27               ; which of the four playfield bytes the square is in
 prow    = pbuf+28               ; its row of squares, times 21
 pkeep   = pbuf+29               ; the bits of that byte that are another square's
-pcnt    = pbuf+27               ; (ColRow's and HudClr's, when no square is being drawn)
+pcnt    = pbuf+27               ; (HudClr's, when no square is being drawn)
+TP      = FOOD                  ; the title's: where it has got to in its picture
 
 ; Scratch, laid over pbuf. Nothing here lasts from one frame to the next.
 NB0     = pbuf+0                ; the squares north, east, south and west of one, from Nbrs.
@@ -218,7 +215,7 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         org SL_TITLE * $800
         rorg $F000
         include "rooms/title.inc"
-        include "titlepic.inc"
+        include "titletab.inc"
         ECHO "slice 3, the title:", [$F800 - *]d, "bytes free"
 
         org 4 * $800

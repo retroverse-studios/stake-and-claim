@@ -351,10 +351,74 @@ def main():
     lab = t.lab
     quick = "--quick" in sys.argv
 
-    # ---- the title screen and the opening
-    lab.frames(60)
-    r.append(({p for p in lab.picture() if p[1] < 50} == gen.title_dots() and t.z("room") == 0,
-              "the cartridge starts on the one-colour game's title screen, its picture the model's, dot for dot"))
+    # ---- the title screen
+    ram = lab.m.e3ram[RAM_DL]
+
+    def title_wrong(set_byte, bw=False, filled=False):
+        """Settle, then what of the title's bytes is not the model's."""
+        for _ in range(200):
+            if t.z("DP") == 30 and t.z("HDIRT") == 0:
+                break
+            lab.frame()
+        else:
+            return ["never settled"]
+        bad = []
+        want = S.title_dl()
+        for k in range(4):
+            if list(ram[k * 128:k * 128 + S.BLINES]) != want[k * 128:k * 128 + S.BLINES]:
+                bad.append("picture table %d" % k)
+        if list(ram[0x200:0x200 + S.BLINES]) != S.title_colours(bw):
+            bad.append("the picture's colours")
+        got, want = list(ram[HUD_AT:HUD_AT + 8 * S.HUD_N]), S.title_hud(set_byte, bw, filled)
+        bad += ["bars byte %d ($%02X, not $%02X)" % (i, got[i], want[i]) for i in range(len(got)) if got[i] != want[i]][:3]
+        if t.z("SET") != set_byte:
+            bad.append("SET is $%02X, not $%02X" % (t.z("SET"), set_byte))
+        return bad
+
+    lab.frames(10)
+    bad = title_wrong(0)
+    r.append((not bad and t.z("room") == 0,
+              "the cartridge starts on the title screen: the name, the row of squares, land 1 and the shrewd rival, "
+              "every byte the model's" + (f"; NOT: {bad}" if bad else "")))
+    bad = []
+    seen = []
+    want = 0
+    for push, kw in (("right", {"stick": "R"}), ("right", {"stick": "R"}), ("right", {"stick": "R"}), ("right", {"stick": "R"}),
+                     ("left", {"stick": "L"}), ("SELECT", {"select": True})):
+        lab.press(**kw)
+        want = (want & 0x7C) | ((want + (3 if push == "left" else 1)) & 3)
+        seen.append({0: "shrewd", 1: "sharp", 2: "two people", 3: "plain"}[want & 3])
+        bad += title_wrong(want)
+    r.append((not bad, f"right, left and SELECT change player 2, and round: {', '.join(seen)}" + (f"; NOT: {bad[:3]}" if bad else "")))
+    bad = []
+    seen = []
+    for push in "UUDDDU":
+        lab.press(push)
+        land = ((want >> 2) + (1 if push == "U" else -1)) % S.NLANDS
+        want = (want & 3) | land << 2
+        seen.append(str(land + 1))
+        bad += title_wrong(want)
+    for _ in range(60):                 # held, it goes on
+        lab.frame("U")
+    lab.frames(3)
+    held = t.z("SET") >> 2
+    want = t.z("SET")
+    bad += title_wrong(want)
+    r.append((not bad and held > 4, f"up and down change the land, and round: {', '.join(seen)}; held up for a second it reached {held + 1}"
+              + (f"; NOT: {bad[:3]}" if bad else "")))
+    bad = []
+    for kw, args in (({"bw": True}, (True, False)), ({"left_a": True}, (False, True))):
+        set_switch(lab, kw)
+        lab.frames(4)
+        bad += title_wrong(want, *args)
+        set_switch(lab, None)
+        lab.frames(4)
+        bad += title_wrong(want)
+    r.append((not bad, "the title in black and white, and filled, and back" + (f"; NOT: {bad[:3]}" if bad else "")))
+    t.poke("SET", 0)
+    lab.frames(2)
+
+    # ---- the opening
     lab.press(fire=True)
     lab.frames(30)
     t.settle()
@@ -366,7 +430,6 @@ def main():
     t.same_screen("at the start")
     r.append((not t.wrong, "the screen's bytes are the model's: the board's four tables and its colours, and the bars' eight"
               + (f"; NOT: {t.wrong}" if t.wrong else "")))
-    ram = lab.m.e3ram[RAM_DL]
     hud = lambda k, band: ram[HUD_AT + k * S.HUD_N + band]      # noqa: E731
     r.append((t.z("MMASK") & 0x7F == 1 << M.PASS and t.z("ACT") == 0
               and not any(hud(k, S.HB_MARK) for k in range(2, 8)),
@@ -462,8 +525,10 @@ def main():
     r.append(({"home taken", "squares counted"} <= ends or quick, f"the games ended in these ways: {', '.join(sorted(ends))}"))
     kept = t.z("SET") & 0x7F
     t.title()
-    r.append((not t.wrong and t.z("SET") & 0x7F == kept and t.z("room") == 0,
-              "RESET goes back to the title with the choices as they were"))
+    bad = title_wrong(kept)
+    r.append((not t.wrong and not bad and t.z("room") == 0,
+              "RESET goes back to the title with the choices as they were, and it is drawn again"
+              + (f"; NOT: {bad[:3]}" if bad else "")))
     r.append((len(set(t.lands)) > (2 if quick else 6), f"the games were on these lands: {', '.join(str(n + 1) for n in t.lands)}"))
 
     lab.finish(r)

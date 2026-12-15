@@ -162,11 +162,20 @@ BoardWork
         lda RowTop,x
         clc
         adc #20
-        tay
-        lda SWLAST
+        sta TMP                 ; the row's last line
+        lda SWLAST              ; 8 for colour, 0 for black and white
         and #$08
-        sta TMP
-        jsr ColRow
+        sta GC
+        ldx #20
+.cl     lda LinePat,x
+        ora GC
+        tay
+        lda Cols,y
+        sta pbuf,x
+        dex
+        bpl .cl
+        ldy TMP
+        jsr ColPut
         jmp .cols
 .open   bit HDIRT               ; then what can be done on the cursor's square
         bvc .hud

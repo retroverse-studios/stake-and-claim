@@ -2,7 +2,9 @@
 
 Stake & Claim with the screen of the sixth look test ([`../hud-test/`](../hud-test/)): the board in colour, a picture in every square, and bars under it in place of the two lines of text.
 
-The rules, the computer's player, the 32 lands and the title screen are the files of the one-colour game in [`../game/`](../game/). They are read from there and not copied, so the two builds play the same game. What is new here is the picture and the controls. `../game/` and the web page still hold the one-colour build.
+The rules, the computer's player and the 32 lands are the files of the one-colour game in [`../game/`](../game/). They are read from there and not copied, so the two builds play the same game. What is new here is the picture and the controls. `../game/` and the web page still hold the one-colour build.
+
+![The title screen](shots/title.png)
 
 ![A game after one claim each](shots/after-a-claim.png)
 
@@ -22,11 +24,21 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 | Stick | Moves the cursor from square to square |
 | Fire held, stick left or right | Moves the marker along the menu, to the action before or the next that can be done on the cursor's square |
 | Fire tapped | Does the action the marker is under, when the button is let go. A low note if the menu does not show that action here |
-| RESET | Back to the title screen, with its choices as they were |
+| RESET | Back to the title screen |
 | Left difficulty | B striped, A filled (every other frame is drawn a line lower; it shimmers on a TV) |
 | TV type | Colour, or greys |
 
-The title screen is the one-colour game's, for now: up and down choose a line, left and right change it, fire starts.
+## The title screen
+
+The name in big blocks, a row of the game's own squares, and the two choices a game starts with, in the bars where the game keeps its numbers and its menu. There is no second page: both choices fit on this one.
+
+| Control | What it does |
+| --- | --- |
+| Stick left or right, or SELECT | Who player 2 is. The blue pictures are a sword and 1, 2, 3 for the plain, shrewd and sharp rival, then two people. A white bar marks the choice |
+| Stick up or down | The land, 1 to 32, the green number. Held, it goes on |
+| Fire | Starts the game |
+
+RESET in the game comes back here with the choices as they were.
 
 ## The screen
 
@@ -58,7 +70,7 @@ When the game is over the fog lifts, the turns bar takes the winner's colour (wh
 
 `make shot` runs the opening in a second emulator and compares its picture with the model, block by block.
 
-On 2026-12-15 both passed. The test: 30 checks, 35,383 frames, every one 262 lines. Ten whole games on ten lands, four between two people and six against the cartridge's rival at its three levels; the rival made 244 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 158 times. The games ended in all three ways. The screenshot: 0 of 159 lines differ from the model, and the seven colours on it are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
+On 2026-12-15 both passed. The test: 33 checks, 35,606 frames, every one 262 lines. The title screen's bytes against the model after each push of the stick, in black and white, and filled. Ten whole games on ten lands, four between two people and six against the cartridge's rival at its three levels; the rival made 243 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 160 times. The games ended in all three ways. The screenshots, of the title and of the opening: 0 of 159 lines differ from the model in each, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
 
 Not checked by a program: the black and white and filled pictures as a TV shows them (their bytes are checked), and the sounds.
 
@@ -68,6 +80,5 @@ Mistakes may remain. If you find one, please [open an issue](https://github.com/
 
 ## What is not here yet
 
-- A title screen and an options page drawn this way. The one-colour game's title screen stands in.
 - Numbers on the bar that shows who is ahead.
 - A word for how the game ended. The one-colour game says it in text; here the colours and the two counts say who won.

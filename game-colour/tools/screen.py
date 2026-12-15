@@ -348,6 +348,185 @@ def full_screen(g, v, cursor=True):
     return out
 
 
+# ---- the title screen ----
+#
+# The same 160 lines as the game's. Where the board is, the name in big
+# blocks and under it a row of the game's own squares. In the bars, the
+# number of the land where food is, and where the menu is the choice of
+# player 2: a sword and 1, 2 or 3 for the plain, shrewd and sharp rival, or
+# two people.
+
+BIG = {
+    "S": "##### #.... ##### ....# #####", "T": "##### ..#.. ..#.. ..#.. ..#..",
+    "A": ".###. #...# ##### #...# #...#", "K": "#...# #..#. ###.. #..#. #...#",
+    "E": "##### #.... ####. #.... #####", "C": "##### #.... #.... #.... #####",
+    "L": "#.... #.... #.... #.... #####", "I": "### .#. .#. .#. ###",
+    "M": "#...# ##.## #.#.# #...# #...#", "&": ".##.. #..#. .##.# #..#. .##.#",
+}
+# The words: (text, first block, first line, lines a row, lit lines a row, colour).
+TITLE_WORDS = [("STAKE", 0, 4, 6, 5, "W"), ("&", 14, 36, 3, 3, "N"), ("CLAIM", 5, 52, 6, 5, "E")]
+TITLE_STRIP_AT = 4 * ROW_LINES          # the row of squares: the board's fifth row
+# Its squares: a home, a claim, a farm on plain and a mine on a hill for each side, facing.
+TITLE_STRIP = [0x50, 0x50, 0x54, 0x59, 0x69, 0x64, 0x60, 0x60]
+NLANDS = len(gen.LANDS)
+# Player 2, by SET's low two bits (0 shrewd, 1 sharp, 2 a person, 3 plain): which of the menu's places is marked.
+WHO_SLOTS = {3: (1,), 0: (2,), 1: (3,), 2: (5, 6)}
+PERSON = ".#. ### .#. #.# #.#"
+TITLE_MENU = {0: MENU[5], 1: DIGITS[1], 2: DIGITS[2], 3: DIGITS[3], 5: PERSON, 6: PERSON}
+
+
+def title_picture():
+    """126 lines of 32 blocks, ' ' or the colour's letter."""
+    rows = [[" "] * 32 for _ in range(BLINES)]
+    for text, x, y, step, lit, c in TITLE_WORDS:
+        for ch in text:
+            glyph = BIG[ch].split()
+            for r, bits in enumerate(glyph):
+                for k in range(lit):
+                    for i, b in enumerate(bits):
+                        if b == "#":
+                            rows[y + r * step + k][x + i] = c
+            x += len(glyph[0]) + 1
+    for col, byte in enumerate(TITLE_STRIP):
+        home = [HOME1, 1, 1, 1, 1, 1, 1, HOME2][col]
+        for k, n in enumerate(square_lines(byte | 0x40, home)):
+            for b in range(4):
+                if n & (1 << b):
+                    rows[TITLE_STRIP_AT + k][col * 4 + b] = LINE_PAT[k]
+    return ["".join(r) for r in rows]
+
+
+def title_line_codes():
+    """Each line's colour, as a place in COLOUR_ORDER (7: dark)."""
+    out = []
+    for line in title_picture():
+        cs = set(line) - {" "}
+        assert len(cs) <= 1, "a line of the title has two colours"
+        out.append(COLOUR_ORDER.index(cs.pop()) if cs else 7)
+    return out
+
+
+def title_dl():
+    """The 512 bytes the title's picture is drawn from, as display_list's."""
+    dl = [0] * 512
+    for y, line in enumerate(title_picture()):
+        for col in range(W):
+            n = sum(1 << b for b in range(4) if line[col * 4 + b] != " ")
+            dl[COL_REG[col] * 128 + y] |= place(n, col)
+    return dl
+
+
+def title_colours(bw=False):
+    return [0 if c == 7 else colour(COLOUR_ORDER[c], bw) for c in title_line_codes()]
+
+
+T_LAND, T_WHO, T_MARK = "f", "E", "N"
+
+
+def title_code(band, side):
+    """A band's colour on the title: ' ' or a colour's letter, and whether it is a gap."""
+    if band == HB_MARK:
+        return T_MARK, False
+    if HB_MENU <= band < HB_MENU + 10:
+        return T_WHO, gap(band)
+    if HB_DIGIT <= band < HB_DIGIT + 10 and side == 0:
+        return T_LAND, gap(band)
+    return " ", False
+
+
+def title_band(set_byte, band):
+    row = ["."] * 40
+
+    def put(at, text):
+        for k, ch in enumerate(text):
+            row[at + k] = ch
+    who, land = set_byte & 3, (set_byte >> 2) & 31
+    if HB_DIGIT <= band < HB_DIGIT + 10:
+        r = (HB_DIGIT + 9 - band) // 2
+        n = land + 1
+        if n >= 10:
+            put(4, DIGITS[n // 10].split()[r])
+        put(8, DIGITS[n % 10].split()[r])
+    elif HB_MENU <= band < HB_MENU + 10:
+        r = (HB_MENU + 9 - band) // 2
+        for slot, g in TITLE_MENU.items():
+            put(4 + 4 * slot, g.split()[r])
+    elif band == HB_MARK:
+        for slot in WHO_SLOTS[who]:
+            put(4 + 4 * slot, "####")
+    return "".join(row)
+
+
+def title_hud(set_byte, bw=False, filled=False):
+    """The 248 bytes the title's bars are drawn from."""
+    ram = [0] * (8 * HUD_N)
+    for band in range(HUD_N):
+        for side in (0, 1):
+            c, g = title_code(band, side)
+            ram[side * HUD_N + band] = 0 if (g and not filled) else colour(c, bw)
+        for k, b in enumerate(six(title_band(set_byte, band))):
+            ram[(2 + k) * HUD_N + band] = b
+    return ram
+
+
+def title_screen(set_byte=0):
+    """159 lines of 40 blocks: ' ' or the colour's letter."""
+    def band_lines(band):
+        blocks = title_band(set_byte, band)
+        cols = [" " if title_code(band, s)[1] else title_code(band, s)[0] for s in (0, 1)]
+        line = "".join(cols[k >= 20] if ch == "#" else " " for k, ch in enumerate(blocks))
+        return [line] * BAND_LINES[band]
+    out = band_lines(HB_TOP) + band_lines(HB_TURN) + [" " * 40]
+    out += ["    " + line + "    " for line in title_picture()]
+    for band in range(HB_LOW, 0, -1):
+        out += band_lines(band)
+    return out
+
+
+def write_title(out):
+    with open(os.path.join(out, "titletab.inc"), "w") as f:
+        f.write("; Made by tools/screen.py, for the title's slice.\n")
+        f.write("; The title's picture, 21 bytes a piece: for each row of 21 lines, each of the four\n")
+        f.write("; playfield bytes. Then each line's colour, as a place in TCols.\n")
+        dl = title_dl()
+        f.write("TitlePic\n")
+        for row in range(H):
+            for reg in range(4):
+                f.write("        .byte %s\n" % dotbytes(dl[reg * 128 + row * ROW_LINES:reg * 128 + (row + 1) * ROW_LINES]))
+        codes = title_line_codes()
+        f.write("TitleLine\n")
+        for row in range(H):
+            f.write("        .byte %s\n" % ", ".join(str(c) for c in codes[row * ROW_LINES:(row + 1) * ROW_LINES]))
+        f.write("TCols   COLS\n")
+        f.write("TRowTop .byte %s\n" % ", ".join(str(r * ROW_LINES) for r in range(H)))
+        f.write("; The bars' colours: the land's number, player 2, the marker; then black and white's.\n")
+        f.write("TBar    .byte %s\n" % dotbytes([COLOURS[c] for c in (T_LAND, T_WHO, T_MARK)] + [BW[c] for c in (T_LAND, T_WHO, T_MARK)]))
+        codes = []
+        for side in (0, 1):
+            for band in range(HUD_N):
+                c, g = title_code(band, side)
+                codes.append(0 if c == " " else 2 * (1 + (T_LAND, T_WHO, T_MARK).index(c)) + g)
+        f.write("; Each band's colour: 0 dark, or twice its place in TBar from 1, and 1 more for a gap.\n")
+        f.write("THudC   .byte %s\n" % ", ".join(str(c) for c in codes))
+        f.write("TDigit\n")
+        for gl in DIGIT_GLYPHS:
+            f.write("        .byte %s\n" % dotbytes([REV4[n] for n in gl]))
+        what = []
+        for k in (1, 2, 3, 4):
+            for band in range(HB_MENU, HB_MENU + 10, 2):
+                what.append(six(title_band(0, band))[k])
+        f.write("; The choice of player 2: a table's five rows, the bottom one first, then the next table's.\n")
+        f.write("TMenu   .byte %s\n" % dotbytes(what))
+        mx, mv = [], []
+        for who in range(4):
+            (k, b), = [(k, b) for k, b in enumerate(six(title_band(who, HB_MARK))) if b]
+            mx.append((2 + k) * HUD_N + HB_MARK)
+            mv.append(b)
+        f.write("; The marker, by SET's low two bits: where its byte is, and the byte.\n")
+        f.write("TMarkX  .byte %s\n" % ", ".join(str(n) for n in mx))
+        f.write("TMarkV  .byte %s\n" % dotbytes(mv))
+
+
 def dotbytes(values):
     return ", ".join("$%02X" % b for b in values)
 
@@ -376,6 +555,10 @@ def write(out):
         f.write("ColKeep .byte %s\n" % dotbytes([0x0F if n else 0xF0 for n in COL_HIGH]))
         f.write("RowTop  .byte %s\n" % ", ".join(str(r * ROW_LINES) for r in range(H)))
         f.write("LandLine .byte %s\n" % ", ".join(str(n) for n in LAND_LINE))
+        f.write("; Which colour each line of a row of squares has, and the colours: black and white's, then colour's.\n")
+        f.write("LinePat .byte %s\n" % ", ".join(str((COLOUR_ORDER + " ").index(c)) for c in LINE_PAT))
+        f.write("Cols    COLS\n")
+    write_title(out)
     with open(os.path.join(out, "hudtab.inc"), "w") as f:
         f.write("; Made by tools/screen.py, for the bars' slice.\n")
         f.write("; The bars' colours: player 1, player 2, food, gold; then black and white's.\n")
@@ -412,7 +595,10 @@ def write(out):
 
 
 if __name__ == "__main__":
-    if "--screen" in sys.argv:
+    if "--title" in sys.argv:
+        for line in title_screen():
+            print(line.rstrip())
+    elif "--screen" in sys.argv:
         for line in full_screen(gen.new_game(2), View()):
             print(line.rstrip())
     else:

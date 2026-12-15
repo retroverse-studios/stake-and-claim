@@ -169,5 +169,6 @@ New entries go here, newest last. Each says what changed and why.
 | 14 Dec 2026 | Colour tried again: a fourth look test with a letter in each square, then a fifth drawn the way County Seat's colour test is |
 | 15 Dec 2026 | A sixth look test: the fifth's board with chunky numbers, price dots and a menu in place of the text. Letters became pictures. Striped or filled, and black and white, on the console's switches |
 | 15 Dec 2026 | I said to move the game onto the sixth test's screen. A second build, `game-colour/`, with the first build's rules under it: a bar for who is ahead, prices in dashes and dots, the rival's squares in the fog as plain blocks |
+| 15 Dec 2026 | A title screen for the colour build: the name in big blocks, and the rival and the land chosen in the bars under it |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).
