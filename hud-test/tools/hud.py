@@ -58,12 +58,14 @@ COLOURS = {"W": 0x46,   # player 1: red
 COLOUR_ORDER = "WEN0123"
 
 # What stands on a square you own: bare, farm, mine, fort, and the home.
+# Pictures, not letters. The house, the works and the tower are County
+# Seat's colour test's.
 LETTERS = [
-    "### #.# #.# #.# ###",      # bare: a frame
-    "### #.. ##. #.. #..",      # F
-    "#.# ### ### #.# #.#",      # M
-    "#.# #.# .#. #.# #.#",      # X, a fort
-    "### ### ### ### ###",      # the home: a block
+    "#.. ### ### #.. #..",      # bare: a flag on a pole, the claim
+    "### #.# #.# #.# ###",      # a farm: a fenced field
+    "#.. #.. #.# ### ###",      # a mine: works with a chimney
+    "#.# ### ### ### ###",      # a fort: a tower with battlements
+    ".#. ### ### #.# #.#",      # the home: a house
 ]
 BAR = 0b0111            # the land's bar: 3 blocks
 CAP = 0b1111            # the cursor's bar: all 4
@@ -172,7 +174,7 @@ def sample():
 # What the button can do, in the menu's order.
 CLAIM, FARM, MINE, FORT, ATTACK, EXPLORE, END = range(7)
 MENU = LETTERS[:4] + [
-    ".#. #.# ### #.# #.#",      # A, attack
+    ".#. .#. .#. ### .#.",      # attack: a sword
     "##. ..# .#. ... .#.",      # ?, explore
     "#.. .#. ..# .#. #..",      # >, end the turn
 ]

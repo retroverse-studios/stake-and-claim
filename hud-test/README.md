@@ -1,6 +1,6 @@
 # The HUD look test
 
-The sixth ROM. Michael asked for it on 2026-12-15. The fifth test (`../lines-test/`) drew a chunky colour board over the kit's two lines of fine text, and the two did not sit well together. County Seat's colour test had met the same thing and replaced its text with bars made of the same blocks as its board ([its notes](https://github.com/retroverse-studios/county-seat/blob/main/colour-test/TECHNIQUE.md)). This test does that for Stake & Claim, with three ideas of Michael's: chunky numbers are fine, a price can be dots and dashes, and a change on the board should flash where it happened, not be named in words. The game itself stays as it is, in one colour.
+The sixth ROM. Michael asked for it on 2026-12-15. It began with letters, as the fifth test has, and Michael asked for pictures, the same on the board and in the menu. The fifth test (`../lines-test/`) drew a chunky colour board over the kit's two lines of fine text, and the two did not sit well together. County Seat's colour test had met the same thing and replaced its text with bars made of the same blocks as its board ([its notes](https://github.com/retroverse-studios/county-seat/blob/main/colour-test/TECHNIQUE.md)). This test does that for Stake & Claim, with three ideas of Michael's: chunky numbers are fine, a price can be dots and dashes, and a change on the board should flash where it happened, not be named in words. The game itself stays as it is, in one colour.
 
 ![The board in colour, with bars in place of text](shots/board-hud.png)
 
@@ -25,10 +25,10 @@ This is not the game. It has enough of the rules to make the numbers move: two p
 ## How to read the screen
 
 - **The bar along the top** is the turns left, 40 blocks at the start and one fewer each turn. It is red on player 1's turn and blue on player 2's.
-- **The board** is the fifth test's. Red letters are player 1's and blue are player 2's: a frame for a bare claimed square, F farm, M mine, X fort, a solid block for a home. The bar under a letter is the land: green plain, brown hill, dark green wood, light blue water.
+- **The board** is the fifth test's. Red pictures are player 1's and blue are player 2's: a flag for a bare claimed square, a fenced field for a farm, works with a chimney for a mine, a tower for a fort, a house for a home. The house, the works and the tower are County Seat's. The bar under a letter is the land: green plain, brown hill, dark green wood, light blue water.
 - **The green number** on the left is the food of the player whose turn it is. **The yellow number** on the right is their gold.
 - **The dots under a number** are the price of the chosen action on the square under the cursor. A dot is 1 and a long dash is 5. They sit under food if the action is paid in food and under gold if in gold, in that number's colour. No dots: it is free.
-- **The grey row** is the menu: claim (the frame), farm, mine, fort, attack (A), explore (?), end the turn (>). A white bar under one of them marks the chosen action. An action that cannot be done on the square under the cursor, or that the player cannot pay for, is left out, so on your own home only > shows.
+- **The grey row** is the menu: claim, farm, mine and fort as the same pictures the board uses for them, then attack (a sword), explore (?) and end the turn (>). A white bar under one of them marks the chosen action. An action that cannot be done on the square under the cursor, or that the player cannot pay for, is left out, so on your own home only > shows.
 - **A square that has just changed** flashes three times.
 
 `python3 tools/hud.py --board` prints the sample screen as text.
@@ -45,7 +45,7 @@ This is not the game. It has enough of the rules to make the numbers move: two p
 ## What to look at
 
 1. **Do the bars and the board look like one screen now?** That is what the test is for.
-2. **The numbers.** They are 3 blocks by 5, the board's letters' size. Can you read them from where you sit?
+2. **The numbers.** They are 3 blocks by 5, the size of the board's pictures. Can you read them from where you sit?
 3. **Green for food, yellow for gold.** There is no word or picture to say which is which. Is the colour, with the price appearing under the one you pay from, enough?
 4. **Dots and dashes.** Choose attack and move the cursor onto a fort, E2 or F2 in the sample: the price is 10, two dashes. On a wood it is 6, a dash and a dot. Is that quicker to read than a number?
 5. **The flash.** Is it enough to show where a rival moved, with no line of text?
