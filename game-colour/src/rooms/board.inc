@@ -30,6 +30,9 @@ B_RIVAL_TICKS   = 50            ; the computer's thinking, a square
 ; Called once when the room is entered.
         SUBROUTINE
 BoardInit
+        lda RIVAL               ; no tap on the end of the turn is waiting
+        and #$BF
+        sta RIVAL
         lda #0
         sta SEEDN
         sta QN
@@ -289,8 +292,16 @@ BoardTick
         inc BLINK
         lda BLINK
         and #$0F
-        bne .fl
+        bne .arm
         jsr BoardQueueCur
+.arm    bit RIVAL               ; the end of the turn, tapped once: its marker blinks
+        bvc .fl
+        lda BLINK
+        and #$07
+        bne .fl
+        lda HDIRT
+        ora #$10
+        sta HDIRT
 .fl     lda FL
         beq .snd
         dec FL
@@ -397,6 +408,7 @@ BoardInput
         bne .move
 .first  lda #16
 .move   sta RPT
+        jsr BoardDisarm
         jsr BoardQueueCur       ; where the cursor was
         lda joy
         bpl .nr                 ; bit 7: right
@@ -439,6 +451,7 @@ BoardStepAct
         bcs .d
         lda #$FF
 .d      sta TMPX
+        jsr BoardDisarm
         ldx ACT
 .n      txa
         clc
@@ -468,7 +481,18 @@ BoardAct
         lda MMASK
         and BoardBit,x
         beq BoardNo
-        stx MSEL
+        cpx #6                  ; the end of the turn takes two taps: the first makes its marker
+        bne .do                 ; blink, and moving the cursor or the marker takes it back
+        lda RIVAL
+        eor #$40
+        sta RIVAL
+        and #$40
+        beq .do
+        lda HDIRT
+        ora #$10
+        sta HDIRT
+        jmp BoardTap
+.do     stx MSEL
         lda RND                 ; when the button is let go shakes the computer's dice
         eor BLINK
         sta RND
@@ -488,6 +512,16 @@ BoardAct
 .tap    jsr BoardTap
         jmp BoardAll
 .out    rts
+
+; BoardDisarm: a tap on the end of the turn is taken back. Keeps carry.
+BoardDisarm
+        lda RIVAL
+        and #$BF
+        sta RIVAL
+        lda HDIRT
+        ora #$10
+        sta HDIRT
+        rts
 
 ; BoardTap: the sound of a move.
         SUBROUTINE

@@ -227,7 +227,15 @@ class Table:
         if look:
             self.same_screen("before the move")     # the marker and the price
         g.play(move)
+        if action == M.PASS:            # the end of the turn takes two taps
+            board = self.cart_board()
+            self.tap()
+            if self.cart_board() != board or self.z("MODE") != 0 or not self.z("RIVAL") & 0x40:
+                self.say("one tap on the end of the turn did more than arm it")
+            self.lab.frames(2)
         self.tap()
+        if self.z("RIVAL") & 0x40:
+            self.say("the end of the turn is still armed after the move")
         if self.level and g.winner is None and g.player == 2:
             return self.answer(look)
         if action not in (M.EXPLORE, M.PASS) and (self.z("FSQ"), self.z("FL") > 0) != (y * 8 + x, True):
@@ -603,6 +611,25 @@ def main():
     lab.frames(3)
     r.append((t.cart_board() == held and t.z("MODE") == 0 and t.z("SND") > 0,
               "fire with the marker on an action the menu does not show does nothing, and sounds a low note"))
+    lab.frames(12)
+    t.poke("ACT", M.PASS)
+    t.tap()
+    armed = t.z("RIVAL") & 0x40 and t.z("MODE") == 0 and t.cart_board() == held
+    mark = set()
+    for _ in range(20):
+        lab.frame()
+        mark.add(any(hud(k, S.HB_MARK) for k in range(2, 8)))
+    lab.press("R")
+    lab.frames(4)
+    off = not t.z("RIVAL") & 0x40 and t.z("MODE") == 0 and t.cart_board() == held
+    lab.press("L")
+    t.tap()
+    lab.frames(2)
+    t.poke("ACT", 0)
+    r.append((bool(armed) and mark == {True, False} and off and t.z("RIVAL") & 0x40 and t.z("MODE") == 0,
+              "one tap on the end of the turn only makes its marker blink; moving the cursor takes it back, and the next tap is a first tap again"))
+    lab.press("R")
+    lab.press("L")
     lab.frames(12)
     lab.press("U")
     t.menu(0, 4)

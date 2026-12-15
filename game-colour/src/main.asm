@@ -139,7 +139,8 @@ pkeep   = pbuf+29               ; the bits of that byte that are another square'
 pcnt    = pbuf+27               ; (HudClr's, when no square is being drawn)
 TP      = FOOD                  ; the title's: where it has got to in its picture,
 TQ      = GOLD                  ; and the word it is drawing
-RIVAL   = PCNT                  ; bits 0-1: the rival last chosen, kept while player 2 is a person. Bit 7: no sound
+RIVAL   = PCNT                  ; bits 0-1: the rival last chosen, kept while player 2 is a person. Bit 7: no sound.
+                                ; Bit 6, in the game: fire was tapped on the end of the turn, and a second tap ends it
 
 ; The title's display routine's own, while it draws.
 krow    = pbuf+0                ; the row of small letters being shown, 0 to 24

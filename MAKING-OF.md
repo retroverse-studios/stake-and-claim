@@ -181,5 +181,6 @@ New entries go here, newest last. Each says what changed and why.
 | 15 Dec 2026 | I asked for words on the title: a picture and its word in turn, the players and the rival in words, the 32 lands given names after what they are made of, and one choice to a line, chosen with up and down |
 | 15 Dec 2026 | I asked for a settings page: people for the players, EASY, NORMAL and HARD for the rival, the fog and the sound on or off. The title keeps the name, START, SETTINGS and the pictures with their words |
 | 15 Dec 2026 | The title felt different from Last Spur's. Its small words became fine sprite letters, drawn the way Last Spur draws its own; the name stays in blocks, and so does the picture that shows with its word, as the game draws it |
+| 15 Dec 2026 | I kept ending my turn by mistake while looking round the board for something to do. Ending the turn now takes two taps, and moving the cursor takes the first one back |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

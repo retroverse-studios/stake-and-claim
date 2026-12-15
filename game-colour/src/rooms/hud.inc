@@ -90,7 +90,12 @@ HudUnit lda HDIRT
         jsr HudWr
         jsr HudOffered
         beq .nomark
-        ldy ACT
+        bit RIVAL               ; the end of the turn, tapped once: the bar blinks
+        bvc .lit
+        lda BLINK
+        and #$08
+        bne .nomark
+.lit    ldy ACT
         ldx MarkX,y
         lda MarkV,y
         jmp HudWr
