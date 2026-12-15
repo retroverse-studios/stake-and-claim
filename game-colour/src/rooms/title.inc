@@ -1,65 +1,81 @@
-; Title: the game's name in big blocks; under it one of the game's pictures
-; with its word, a new one every two seconds; and three choices.
+; Title: two pages on the board's screen.
 ;
-;   1 PLAYER or 2 PLAYERS
-;   PLAIN, SHREWD or SHARP: the rival, with one player
-;   the land, by its name
+;   The title: the game's name in big blocks, START, SETTINGS, and at the
+;   bottom one of the game's pictures with its word, a new one every two
+;   seconds. Up and down choose START or SETTINGS, and fire does it.
+;   SELECT opens the settings too.
 ;
-; Up and down choose a line: it turns white. Left and right change it, with
-; fire held or without. SELECT changes the players. Fire tapped starts the
-; game. The choices are in SET, which the board leaves alone, so RESET in
-; the game comes back here with them as they were.
+;   The settings: one person or two; the rival's level, EASY, NORMAL or
+;   HARD, with one; FOG ON or OFF; SOUND ON or OFF; and the land, by its
+;   name. Up and down choose a line. Left and right change it, with fire
+;   held or without. Fire tapped, or SELECT, goes back to the title.
+;
+; The chosen line is white and the others dim.
+;
+; The choices: SET's bits 0-1 are who player 2 is (0 the normal rival, 1
+; the hard one, 2 a person, 3 the easy one), bits 2-6 the land, and bit 7 is
+; set for no fog. RIVAL's bits 0-1 are the rival last chosen, kept while
+; player 2 is a person, and its bit 7 is set for no sound. The board leaves
+; both alone, so RESET in the game comes back with them as they were.
 ;
 ; The screen is the board's: the same display routine reads the same
-; cartridge RAM. The first choice is where the board's last row is, and the
-; other two are in the bars. tools/screen.py is the model of every byte.
+; cartridge RAM. Where the board is there are six rows of 21 lines; a row
+; holds the name's blocks or one line of small letters. The bars hold two
+; more lines of small letters. tools/screen.py is the model of every byte.
 ;
-; This room borrows the board's variables: MSEL is the chosen line, DP
-; counts the pieces of the name drawn, TP is where in its bytes that has got
-; to, ACT is which picture and word shows, HDIRT says what to draw, and
-; BLINK counts frames, for the pictures and to shake the computer's dice.
-;   HDIRT: $80 clear the bars, $40 the picture and its word, $20 the land,
-;   $10 the rival, $08 the players, $02 the first choice's colour,
-;   $01 the bars' colours.
+; This room borrows the board's variables:
+;   Q+3    the page: 0 the title, 1 the settings
+;   MSEL   the chosen line
+;   HDIRT  lines to draw: bits 0-5 the rows, 6 and 7 the bars' two lines
+;   Q+1    which of a row's four playfield bytes is drawn next
+;   CROW   colours to set: bits 0-5 the rows, bit 6 the bars
+;   Q+0    1: clear the bars first
+;   ACT    which picture and word shows
+;   BLINK  counts frames, for the pictures and to shake the computer's dice
 
-T_PIC           = 16            ; pieces of the name: 4 rows of 21 lines, 4 bytes across
-T_STEPS         = 21            ; and then the colours of five rows
-T_STEP_TICKS    = 24
-T_HUD_TICKS     = 46
+T_PIECE_TICKS   = 24            ; one playfield byte of a row
+T_BAR_TICKS     = 46            ; a line of the bars, or clearing them
+T_COL_TICKS     = 20            ; a row's colours, or a part of the bars'
 
         SUBROUTINE
 TitleInit
         lda #0
-        sta DP
         sta SND
         sta AUDV0
-        sta CPH
         sta MSEL
         sta ACT
         sta FH
-        sta Q+1
-        sta Q+2
+        sta Q+3
         lda #1
         sta RPT
         sta BLINK
-        lda #<TitlePic
-        sta TP
-        lda #>TitlePic
-        sta TP+1
         lda #HB_LOW             ; the display routine may run before TitleSwitches does
         sta hudlow
-        lda #$FF
+        lda SWCHB
+        and #$48
         sta SWLAST
-        lda SET                 ; the board's notice is not for here
-        and #$7F
-        sta SET
-        and #$03                ; the rival, to come back to from two players
+        lda SET                 ; the rival, to come back to from two players
+        and #$03
         cmp #$02
-        beq .person
+        beq TitleFresh
+        sta TMP
+        lda RIVAL
+        and #$80
+        ora TMP
         sta RIVAL
-.person lda #$FB                ; draw everything
+
+; TitleFresh: draw the whole page again, from dark.
+TitleFresh
+        lda #0
+        sta Q+1
+        sta CPH
+        lda #1
+        sta Q+0
+        lda #$FF
         sta HDIRT
-        jsr DlColClr            ; nothing shows until it is drawn
+        lda #$7F
+        sta CROW
+        jsr DlColClr
         lda #0
         sta pcnt
         ldx #2*HUD_N
@@ -72,20 +88,33 @@ TitleWork
         bne .units
         jsr TitleSwitches
         jsr TitleInput
-.units  lda DP                  ; first the name, a piece a unit
-        cmp #T_STEPS
-        bcs .hud
-        TIME_LEFT T_STEP_TICKS
+.units  lda Q+0                 ; first clear the bars' six playfield bytes of every band,
+        beq .draw
+        TIME_LEFT T_BAR_TICKS
         bcc .out
-        jsr TitleStep
-        jmp .units
-.hud    lda HDIRT               ; then the rest, a part a unit
-        beq .out
-        TIME_LEFT T_HUD_TICKS
-        bcc .out
-        jsr TitleHud
-        jmp .hud
+        lda #0
+        sta Q+0
+        lda #2*HUD_N
+        sta pcnt
+        ldx #8*HUD_N
+        jsr HudClr
+.draw   lda HDIRT               ; then the lines, a part a unit,
+        beq .col
+        and #$3F
+        bne .piece
+        TIME_LEFT T_BAR_TICKS
+        bcs .dgo
 .out    rts
+.piece  TIME_LEFT T_PIECE_TICKS
+        bcc .out
+.dgo    jsr TitleDraw
+        jmp .draw
+.col    lda CROW                ; and then their colours
+        beq .out
+        TIME_LEFT T_COL_TICKS
+        bcc .out
+        jsr TitleColour
+        jmp .col
 
 ; The switches, as the board's: left difficulty at A is the filled picture,
 ; TV type at black and white is greys.
@@ -106,25 +135,16 @@ TitleSwitches
         cmp SWLAST
         beq .out
         sta SWLAST
-        lda HDIRT               ; the choices' colours again,
-        ora #$03
-        sta HDIRT
-        lda DP                  ; and the name's, if they have been begun
-        cmp #T_PIC
-        bcc .out
-        lda #T_PIC
-        sta DP
-        lda #<TitleLine
-        sta TP
-        lda #>TitleLine
-        sta TP+1
+        jsr TitleShades         ; every colour again
 .out    rts
 
 ; The controls.
         SUBROUTINE
 TitleInput
         inc BLINK
-        lda BLINK               ; the next picture and its word
+        lda Q+3                 ; on the title, the next picture and its word
+        bne .same
+        lda BLINK
         and #T_ANIM-1
         bne .same
         ldx ACT
@@ -134,7 +154,7 @@ TitleInput
         ldx #0
 .item   stx ACT
         lda HDIRT
-        ora #$40
+        ora #$80
         sta HDIRT
 .same   lda SND                 ; a sound ends
         beq .quiet
@@ -143,28 +163,39 @@ TitleInput
         lda #0
         sta AUDV0
 .quiet  lda btnNew
-        and #$02                ; SELECT: the players
-        beq .nosel
-        jmp TitlePlayers
-.nosel  bit btn
+        and #$02                ; SELECT: the other page
+        bne .page
+        bit btn
         bpl .up
         lda FH                  ; fire held
         bne .side
         inc FH
         bne .side
-.up     lda FH                  ; fire let go with no push between: the game begins
+.up     lda FH                  ; fire let go with no push between
         beq .line
         ldx #0
         stx FH
         cmp #1
         bne .line
-        lda RND                 ; how long the title was up shakes the dice
+        lda Q+3
+        bne .page               ; on the settings: back to the title
+        lda MSEL
+        bne .page               ; on SETTINGS: the settings
+        lda RND                 ; on START: how long the title was up shakes the dice,
         eor BLINK
         sta RND
         stx AUDV0
-        lda #ROOM_BOARD
+        lda #ROOM_BOARD         ; and the game begins
         sta nextroom
         rts
+.page   lda Q+3
+        eor #1
+        sta Q+3
+        lda #0
+        sta MSEL
+        sta FH
+        jsr TitleTick
+        jmp TitleFresh
 .line   lda joyNew              ; up and down, with fire up: the line above or below
         and #$30
         beq .side
@@ -175,32 +206,36 @@ TitleInput
         bmi .side
         cpx #1
         bne .setl
-        jsr TitleTwo            ; with two players there is no rival to choose
+        jsr TitleNoRival        ; with two players there is no rival to choose
         bne .setl
         dex
         bpl .setl
 .down   inx
-        cpx #3
+        ldy Q+3
+        txa
+        cmp TitleLines,y
         bcs .side
         cpx #1
         bne .setl
-        jsr TitleTwo
+        jsr TitleNoRival
         bne .setl
         inx
 .setl   stx MSEL
-        lda #$03
-        jmp TitleChanged
-.side   lda joy                 ; left and right: change the line. On the land, held, it goes on
+        jsr TitleShades
+        jmp TitleTick
+.side   lda Q+3                 ; left and right, on the settings: change the line. On the
+        beq .out                ; land, held, it goes on
+        lda joy
         and #$C0
         bne .push
         lda #1
         sta RPT
-        rts
+.out    rts
 .push   lda joyNew
         and #$C0
         bne .first
         lda MSEL
-        cmp #2
+        cmp #4
         bne .out
         dec RPT
         bne .out
@@ -208,7 +243,7 @@ TitleInput
         bne .move
 .first  lda #20
 .move   sta RPT
-        lda FH                  ; a push with fire held: letting go will not start the game
+        lda FH                  ; a push with fire held: letting go will not leave the page
         beq .dir
         lda #2
         sta FH
@@ -220,9 +255,14 @@ TitleInput
         beq TitlePlayers
         dex
         beq TitleRival
+        dex
+        beq .fog
+        dex
+        beq .sound
         lda SET                 ; the land: the next or the one before, and round
         lsr
         lsr
+        and #$1F
         sta TMP
         tya
         clc
@@ -236,49 +276,70 @@ TitleInput
         asl
         sta TMP
         lda SET
-        and #$03
+        and #$83
         ora TMP
         sta SET
+        lda #$80
+        bne TitleChanged
+.fog    lda SET
+        eor #$80
+        sta SET
         lda #$20
-        jmp TitleChanged
-.out    rts
+        bne TitleChanged
+.sound  lda RIVAL
+        eor #$80
+        sta RIVAL
+        lda #$40
+        bne TitleChanged
 
-; TitleTwo: Z set if player 2 is a person. Keeps X and Y.
-TitleTwo
+; How many lines each page has to choose from.
+TitleLines .byte 2, 5
+
+; TitleNoRival: Z set if there is no rival's line to choose: on the settings
+; with two players. Keeps X.
+        SUBROUTINE
+TitleNoRival
+        lda Q+3
+        beq .is                 ; the title's second line is SETTINGS
         lda SET
         and #$03
         cmp #$02
+        rts
+.is     lda #1
         rts
 
 ; TitlePlayers: one player, against the rival last chosen, or two.
         SUBROUTINE
 TitlePlayers
-        jsr TitleTwo
+        lda SET
+        and #$03
+        cmp #$02
         bne .two
         lda RIVAL
+        and #$03
         bpl .who                ; (always)
-.two    sta RIVAL
-        lda MSEL                ; there is no rival to choose now
-        cmp #1
-        bne .keep
-        dec MSEL
-.keep   lda #2
+.two    sta TMP
+        lda RIVAL
+        and #$80
+        ora TMP
+        sta RIVAL
+        lda #2
 .who    sta TMP
         lda SET
-        and #$7C
+        and #$FC
         ora TMP
         sta SET
-        lda #$1B
+        lda #$18                ; the people, and the rival's line
         bne TitleChanged
 
-; TitleRival: the next rival or the one before, Y = 1 or $FF: plain, shrewd,
-; sharp and round. In SET they are 3, 0 and 1.
+; TitleRival: the next level or the one before, Y = 1 or $FF: easy, normal,
+; hard and round. In SET they are 3, 0 and 1.
         SUBROUTINE
 TitleRival
         lda SET
         clc
         adc #1
-        and #$03                ; 0 plain, 1 shrewd, 2 sharp
+        and #$03                ; 0 easy, 1 normal, 2 hard
         sta TMP
         tya
         clc
@@ -291,18 +352,29 @@ TitleRival
 .ok     clc
         adc #3
         and #$03
-        sta RIVAL
         sta TMP
+        lda RIVAL
+        and #$80
+        ora TMP
+        sta RIVAL
         lda SET
-        and #$7C
+        and #$FC
         ora TMP
         sta SET
         lda #$10
 
-; TitleChanged: draw the parts in A again, and tick.
+; TitleChanged: draw the lines in A again, and tick. A row that was half
+; drawn is begun again.
 TitleChanged
         ora HDIRT
         sta HDIRT
+        lda #0
+        sta Q+1
+
+; TitleTick: the sound of a change, if the sound is on.
+TitleTick
+        bit RIVAL
+        bmi .mute
         lda #8
         sta AUDC0
         lda #10
@@ -311,21 +383,49 @@ TitleChanged
         sta SND
         lda #6
         sta AUDV0
+.mute   rts
+
+; TitleShades: set every colour again, from the first.
+TitleShades
+        lda #$7F
+        sta CROW
+        lda #0
+        sta CPH
         rts
 
-; TitleStep: the next piece of the name. Pieces 0 to T_PIC-1 are 21 lines
-; of one of the four playfield bytes; the rest are a row's colours.
+BitOf   .byte $01, $02, $04, $08, $10, $20, $40, $80
+
+; TitleLow: X = the lowest bit set in A, which is not 0.
         SUBROUTINE
-TitleStep
-        lda DP
-        cmp #T_PIC
-        bcs .colour
-        and #$03
+TitleLow
+        ldx #$FF
+.l      inx
+        lsr
+        bcc .l
+        rts
+
+; TitleDraw: draw the first line asked for in HDIRT: a line of the bars, or
+; one playfield byte of a row.
+        SUBROUTINE
+TitleDraw
+        lda HDIRT
+        jsr TitleLow
+        stx HT2
+        cpx #4
+        bcs .words
+        lda Q+3
+        bne .words
+        txa                     ; a row of the name: 21 bytes for this playfield byte
+        asl
+        asl
+        ora Q+1
+        tay
+        lda PicLo,y
+        sta TP
+        lda PicHi,y
+        sta TP+1
+        lda Q+1
         sta preg
-        lda DP
-        lsr
-        lsr
-        tax
         lda TRowTop,x
         sta prow
         lda #0
@@ -336,32 +436,24 @@ TitleStep
         dey
         bpl .copy
         jsr PutSq
-        jmp .on
-.colour sbc #T_PIC              ; (carry is set)
-        tax
-        lda TRowTop,x
-        clc
-        adc #20
-        sta TMP                 ; the row's last line
-        jsr TitleBase
-        ldy #20
-.cl     lda (TP),y
-        ora GC
-        tax
-        lda TCols,x
-        sta pbuf,y
-        dey
-        bpl .cl
-        ldy TMP
-        jsr ColPut
-.on     lda TP
-        clc
-        adc #21
-        sta TP
-        bcc .same
-        inc TP+1
-.same   inc DP
-        rts
+        jmp .step
+.words
+        FARW WordsRow
+        lda HDIRT
+        and #$3F
+        beq .done               ; a line of the bars is drawn in one go
+.step   inc Q+1
+        lda Q+1
+        cmp #4
+        bcc .out
+        lda #0
+        sta Q+1
+.done   lda HDIRT
+        jsr TitleLow
+        lda BitOf,x
+        eor HDIRT
+        sta HDIRT
+.out    rts
 
 ; TitleBase: GC = where the colours start in TCols: 8 for colour, 0 for
 ; black and white.
@@ -371,37 +463,50 @@ TitleBase
         sta GC
         rts
 
-; TitleHud: draw one of the parts asked for in HDIRT.
+; TitleColour: set the first colours asked for in CROW: a row's 21 lines,
+; or 16 bytes of the bars' two tables.
         SUBROUTINE
-TitleHud
-        lda HDIRT
-        bpl .words
-        and #$7F                ; clear the six playfield bytes of every band
-        sta HDIRT
-        lda #2*HUD_N
-        sta pcnt
-        ldx #8*HUD_N
-        jmp HudClr
-.words  and #$78
-        beq .first
-        FARW WordsUnit
-        rts
-.first  lda HDIRT
-        and #$02
-        beq .col
-        lda HDIRT               ; the first choice's lines: white if it is the chosen one
-        and #$FD
-        sta HDIRT
+TitleColour
         jsr TitleBase
-        lda #0
-        jsr TitleShade
-        ldx #20
-.fl     sta pbuf,x
+        lda CROW
+        jsr TitleLow
+        cpx #6
+        beq .bars
+        stx TMP
+        cpx #4
+        bcs .one
+        lda Q+3
+        bne .one
+        lda Mul21,x             ; a row of the name: each line has its colour
+        clc
+        adc #20
+        tax
+        ldy #20
+.cl     stx TMPX
+        lda TitleLine,x
+        ora GC
+        tax
+        lda TCols,x
+        sta pbuf,y
+        ldx TMPX
         dex
+        dey
+        bpl .cl
+        bmi .put
+.one    jsr TitleRowCol         ; a row of small letters is all one colour
+        ldy #20
+.fl     sta pbuf,y
+        dey
         bpl .fl
-        ldy #BLINES-1
-        jmp ColPut
-.col    ldx CPH                 ; the bars' colours, 16 bytes a unit, from the end of the two tables
+.put    ldx TMP
+        ldy TRowEnd,x
+        jsr ColPut
+        ldx TMP
+.clear  lda BitOf,x
+        eor CROW
+        sta CROW
+        rts
+.bars   ldx CPH                 ; from the end of the two tables
         bne .go
         ldx #2*HUD_N
 .go     txa
@@ -411,20 +516,15 @@ TitleHud
         lda #0
 .more   sta HT                  ; where this unit stops
         sta CPH
-        bne .c0
-        lda HDIRT               ; the last unit
-        and #$FE
-        sta HDIRT
-.c0     jsr TitleBase
 .c1     dex
         ldy #0                  ; the two tables are the same: each half of a band has its colour
         cpx #HUD_N
         bcc .left
         ldy #HUD_N
-.left   sty HT2
+.left   sty HT3
         txa
         sec
-        sbc HT2
+        sbc HT3
         tay
         lda THudC,y
         lsr                     ; bit 0: a band that is dark unless the picture is filled
@@ -432,26 +532,61 @@ TitleHud
         tay
         lda SWLAST
         and #$40
-        beq .put                ; A is 0: dark
+        beq .w                  ; A is 0: dark
         tya
 .lit    tay
-        beq .put                ; dark
-        jsr TitleShade
-.put    jsr HudWr
+        beq .w                  ; dark
+        jsr TitleBarCol
+.w      jsr HudWr
         cpx HT
         bne .c1
+        txa
+        bne .out
+        ldx #6                  ; the last unit
+        bne .clear
+.out    rts
+
+; TitleRowCol: A = the colour of row TMP's small letters.
+        SUBROUTINE
+TitleRowCol
+        lda TMP
+        ldy Q+3
+        bne .set
+        sec                     ; the title: START and SETTINGS are lines 0 and 1
+        sbc #4
+        bpl TitleShade
+.set    cmp #0
+        beq TitleGold           ; the settings: the heading,
+        sec
+        sbc #3
+        bpl TitleShade          ; and lines 0 to 2
+        lda #0                  ; rows with nothing in them
         rts
 
-; TitleShade: A = the colour of choice A's line: white if it is the chosen
-; one, dim if not. GC is TitleBase's. Keeps X.
-        SUBROUTINE
+; TitleBarCol: A = the colour of the bars' line A, 1 or 2. Keeps X.
+TitleBarCol
+        ldy Q+3
+        bne .lines
+        cmp #2                  ; the title: nothing, and the picture and its word
+        beq TitleGold
+        lda #0
+        rts
+.lines  clc                     ; the settings: lines 3 and 4
+        adc #2
+
+; TitleShade: A = the colour of line A: white if it is the chosen one, dim
+; if not. GC is TitleBase's. Keeps X.
 TitleShade
         ldy #T_DIM
         cmp MSEL
-        bne .dim
+        bne TitleCol
         ldy #T_WHITE
-.dim    tya
+TitleCol
+        tya
         ora GC
         tay
         lda TCols,y
         rts
+TitleGold
+        ldy #T_GOLD
+        bne TitleCol

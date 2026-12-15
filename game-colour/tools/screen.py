@@ -350,14 +350,15 @@ def full_screen(g, v, cursor=True):
 
 # ---- the title screen ----
 #
-# The same 160 lines as the game's. Where the board is: the name in big
-# blocks, then one of the game's pictures with its word beside it, a new
-# one every two seconds, then the first of the three choices. The other two
-# are in the bars, where the game keeps its numbers and its menu.
+# Two pages on the game's own 160 lines. Where the board is there are six
+# rows of 21 lines, and a row holds the name's big blocks or one line of
+# small letters. The bars hold two more lines of small letters, where the
+# game keeps its numbers and its menu.
 #
-#   1 PLAYER or 2 PLAYERS
-#   PLAIN, SHREWD or SHARP: the rival, with one player. Nothing with two
-#   the land's name
+#   The title: the name, START, SETTINGS, and at the bottom one of the
+#   game's pictures with its word, a new one every two seconds.
+#   The settings: a heading, then one or two people, the rival's level
+#   (with one player), the fog, the sound, and the land's name.
 #
 # The chosen line is white and the others dim.
 
@@ -397,12 +398,11 @@ def text_rows(text):
 
 
 # The pictures and their words, shown in turn.
+PERSON = ".#. ### .#. #.# #.#"
 ANIM = [(PICTURES[P_HOME], "HOME"), (MENU[0], "EXPLORE"), (MENU[1], "CLAIM"), (MENU[2], "FARM"),
-        (MENU[3], "MINE"), (MENU[4], "FORT"), (MENU[5], "ATTACK"), (MENU[6], "END")]
-ANIM_AT, PLAYERS_AT = 4 * ROW_LINES + 6, 5 * ROW_LINES + 5      # their first lines
-PLAYERS = ["1 PLAYER", "2 PLAYERS"]
-# Player 2, by SET's low two bits: 0 shrewd, 1 sharp, 2 a person, 3 plain.
-RIVALS = {3: "PLAIN", 0: "SHREWD", 1: "SHARP", 2: ""}
+        (MENU[3], "MINE"), (MENU[4], "FORT"), (MENU[5], "ATTACK"), (MENU[6], "END TURN")]
+# The rival's level, by SET's low two bits: 0 shrewd, 1 sharp, 2 a person, 3 plain.
+LEVELS = {3: "EASY", 0: "NORMAL", 1: "HARD"}
 # The lands' names, after what they are made of. LAND_NAMES[n] is land n + 1.
 LAND_NAMES = ["HIGHLANDS", "GROVES", "COMMON", "RIDGES", "MEADOWS", "FENS", "DEEPWOOD", "PRAIRIE",
               "DOWNS", "FOOTHILLS", "WILDWOOD", "IRONHILLS", "DRYWOOD", "FOREST", "THICKET", "LAKELAND",
@@ -413,13 +413,48 @@ assert len(LAND_NAMES) == NLANDS == len(set(LAND_NAMES))
 TITLE_ORDER = "WEN" + "g" + "D"         # the title's colours, in the order of its table; 7 is dark
 COLOURS["D"], BW["D"] = 0x86, 0x06      # a line that is not the chosen one
 T_ANIM = 128                            # frames a picture and its word stay
+SET_FOG_OFF = 0x80                      # SET's top bit: the whole land is seen from the start
+
+
+def text_rows(text):
+    """A word in the small letters: five strings of # and ."""
+    rows = [""] * 5
+    for i, ch in enumerate(text):
+        g = ["", "", "", "", ""] if ch == " " else FONT[ch].split()     # a space is one block more between letters
+        for r in range(5):
+            rows[r] += ("." if i else "") + g[r]
+    return rows
+
+
+def picture_rows(pics, word=""):
+    """Pictures side by side, and a word after them."""
+    rows = [""] * 5
+    for i, pic in enumerate(pics):
+        for r, bits in enumerate(pic.split()):
+            rows[r] += ("." if i else "") + bits
+    if word:
+        rows = [a + ".." + b for a, b in zip(rows, text_rows(word))]
+    return rows
+
+
+# What a row of the board's lines can hold, 32 blocks wide.
+BOARD_PICS = [[""] * 5, text_rows("START"), text_rows("SETTINGS"), picture_rows([PERSON]), picture_rows([PERSON, PERSON]),
+              text_rows("EASY"), text_rows("NORMAL"), text_rows("HARD"), text_rows("FOG ON"), text_rows("FOG OFF")]
+BP_START, BP_SETTINGS, BP_ONE, BP_EASY, BP_FOG = 1, 2, 3, 5, 8
+# And what a line of the bars can, 36 blocks from block 4.
+BAR_PICS = ([[""] * 5, text_rows("SOUND ON"), text_rows("SOUND OFF")]
+            + [picture_rows([pic], word) for pic, word in ANIM] + [text_rows(n) for n in LAND_NAMES])
+BAR_SOUND, BAR_ANIM, BAR_LAND = 1, 3, 3 + len(ANIM)
+# Where a row's line of small letters starts, in the row's 21 lines.
+ROW_OFF = [6, 5, 5, 11, 8, 5]
 
 
 class Title:
-    """What the title screen shows."""
+    """What the title's two pages show."""
 
-    def __init__(self, set_byte=0, opt=0, item=0):
-        self.set, self.opt, self.item = set_byte, opt, item
+    def __init__(self, set_byte=0, opt=0, item=0, page=0):
+        self.set, self.opt, self.item, self.page = set_byte, opt, item, page
+        self.sound_off = False
         self.bw = self.filled = False
 
     @property
@@ -430,31 +465,51 @@ class Title:
     def land(self):
         return (self.set >> 2) & 31
 
+    def row(self, r):
+        """(which of BOARD_PICS, colour) for row r, or None for the name's rows."""
+        shade = lambda o: "N" if self.opt == o else "D"       # noqa: E731
+        if self.page == 0:
+            return None if r < 4 else (BP_START + r - 4, shade(r - 4))
+        if r == 0:
+            return BP_SETTINGS, "g"
+        if r < 3:
+            return 0, " "
+        if r == 3:
+            return BP_ONE + (self.who == 2), shade(0)
+        if r == 4:
+            return (0 if self.who == 2 else BP_EASY + (self.who + 1) % 4), shade(1)
+        return BP_FOG + bool(self.set & SET_FOG_OFF), shade(2)
 
-def anim_rows(item):
-    pic, word = ANIM[item]
-    return [p + ".." + w for p, w in zip(pic.split(), text_rows(word))]
+    def bar(self, o):
+        """(which of BAR_PICS, colour) for the bars' line o: 1 where food is, 2 where the menu is."""
+        if self.page == 0:
+            return (0, " ") if o == 1 else (BAR_ANIM + self.item, "g")
+        c = "N" if self.opt == o + 2 else "D"
+        return (BAR_SOUND + self.sound_off, c) if o == 1 else (BAR_LAND + self.land, c)
 
 
 def title_picture(t):
     """126 lines of 32 blocks, ' ' or the colour's letter."""
     rows = [[" "] * 32 for _ in range(BLINES)]
-    for text, x, y, step, lit, c in TITLE_WORDS:
-        for ch in text:
-            glyph = BIG[ch].split()
-            for r, bits in enumerate(glyph):
-                for k in range(lit):
-                    for i, b in enumerate(bits):
-                        if b == "#":
-                            rows[y + r * step + k][x + i] = c
-            x += len(glyph[0]) + 1
-    for at, text, c in ((ANIM_AT, anim_rows(t.item), "g"),
-                        (PLAYERS_AT, text_rows(PLAYERS[t.who == 2]), "N" if t.opt == 0 else "D")):
-        for r, bits in enumerate(text):
+    if t.page == 0:
+        for text, x, y, step, lit, c in TITLE_WORDS:
+            for ch in text:
+                glyph = BIG[ch].split()
+                for r, bits in enumerate(glyph):
+                    for k in range(lit):
+                        for i, b in enumerate(bits):
+                            if b == "#":
+                                rows[y + r * step + k][x + i] = c
+                x += len(glyph[0]) + 1
+    for row in range(H):
+        if t.row(row) is None:
+            continue
+        pic, c = t.row(row)
+        for r, bits in enumerate(BOARD_PICS[pic]):
             assert len(bits) <= 32, bits
             for i, b in enumerate(bits):
                 if b == "#":
-                    rows[at + 2 * r][i] = c
+                    rows[row * ROW_LINES + ROW_OFF[row] + 2 * r][i] = c
     return ["".join(r) for r in rows]
 
 
@@ -468,25 +523,29 @@ def title_dl(t):
     return dl
 
 
-def title_static_codes():
-    """The colour of each line of the first five rows, as a place in TITLE_ORDER (7: dark)."""
+def title_name_codes():
+    """The colour of each line of the name's four rows, as a place in TITLE_ORDER (7: dark)."""
     out = []
-    for y, line in enumerate(title_picture(Title())[:5 * ROW_LINES]):
+    for line in title_picture(Title())[:4 * ROW_LINES]:
         cs = set(line) - {" "}
-        assert len(cs) <= 1, "a line of the title has two colours"
+        assert len(cs) <= 1, "a line of the name has two colours"
         out.append(TITLE_ORDER.index(cs.pop()) if cs else 7)
-    for y in range(4 * ROW_LINES, 5 * ROW_LINES):   # the row of the picture and its word: all one colour
-        out[y] = TITLE_ORDER.index("g")
     return out
 
 
 def title_colours(t):
-    codes = title_static_codes() + [TITLE_ORDER.index("N" if t.opt == 0 else "D")] * ROW_LINES
-    return [0 if c == 7 else colour(TITLE_ORDER[c], t.bw) for c in codes]
+    out = []
+    for row in range(H):
+        if t.row(row) is None:
+            codes = title_name_codes()[row * ROW_LINES:(row + 1) * ROW_LINES]
+            out += [0 if c == 7 else colour(TITLE_ORDER[c], t.bw) for c in codes]
+        else:
+            out += [colour(t.row(row)[1], t.bw)] * ROW_LINES    # a row of small letters is all one colour
+    return out
 
 
 def title_opt(band):
-    """Which choice a band of the bars is part of: 1, 2 or None."""
+    """Which of the bars' two lines a band is part of: 1, 2 or None."""
     if HB_DIGIT <= band < HB_DIGIT + 10:
         return 1
     if HB_MENU <= band < HB_MENU + 10:
@@ -498,7 +557,7 @@ def title_band(t, band):
     row = ["."] * 40
     o = title_opt(band)
     if o:
-        text = text_rows(RIVALS[t.who] if o == 1 else LAND_NAMES[t.land])
+        text = BAR_PICS[t.bar(o)[0]]
         r = ((HB_DIGIT if o == 1 else HB_MENU) + 9 - band) // 2
         assert len(text[r]) <= 36, text[r]
         for k, ch in enumerate(text[r]):
@@ -513,7 +572,7 @@ def title_hud(t):
         o = title_opt(band)
         c = 0
         if o and (t.filled or not gap(band)):
-            c = colour("N" if t.opt == o else "D", t.bw)
+            c = colour(t.bar(o)[1], t.bw)
         ram[band] = ram[HUD_N + band] = c
         for k, b in enumerate(six(title_band(t, band))):
             ram[(2 + k) * HUD_N + band] = b
@@ -526,7 +585,7 @@ def title_screen(t=None):
 
     def band_lines(band):
         o = title_opt(band)
-        c = " " if not o or gap(band) else ("N" if t.opt == o else "D")
+        c = " " if not o or gap(band) else t.bar(o)[1]
         line = "".join(c if ch == "#" else " " for ch in title_band(t, band))
         return [line] * BAND_LINES[band]
     out = band_lines(HB_TOP) + band_lines(HB_TURN) + [" " * 40]
@@ -539,26 +598,29 @@ def title_screen(t=None):
 def write_title(out):
     with open(os.path.join(out, "titletab.inc"), "w") as f:
         f.write("; Made by tools/screen.py, for the title's slice.\n")
-        f.write("; The name, 21 bytes a piece: for each of the first four rows of 21 lines, each of the\n")
-        f.write("; four playfield bytes. Then the colour of each line of the first five rows, as a place in TCols.\n")
+        f.write("; The name, 21 bytes a piece: for each of its four rows of 21 lines, each of the four\n")
+        f.write("; playfield bytes. Then the colour of each of its lines, as a place in TCols.\n")
         dl = title_dl(Title())
-        f.write("TitlePic\n")
         for row in range(4):
             for reg in range(4):
-                f.write("        .byte %s\n" % dotbytes(dl[reg * 128 + row * ROW_LINES:reg * 128 + (row + 1) * ROW_LINES]))
-        codes = title_static_codes()
+                f.write("Pic%-2d   .byte %s\n" % (row * 4 + reg, dotbytes(dl[reg * 128 + row * ROW_LINES:reg * 128 + (row + 1) * ROW_LINES])))
+        f.write("PicLo   .byte %s\n" % ", ".join("<Pic%d" % n for n in range(16)))
+        f.write("PicHi   .byte %s\n" % ", ".join(">Pic%d" % n for n in range(16)))
+        codes = title_name_codes()
         f.write("TitleLine\n")
-        for row in range(5):
+        for row in range(4):
             f.write("        .byte %s\n" % ", ".join(str(c) for c in codes[row * ROW_LINES:(row + 1) * ROW_LINES]))
         cols = lambda table: dotbytes([table[c] for c in TITLE_ORDER] + [0, 0, 0])     # noqa: E731
         f.write("; The colours: player 1, player 2, white, gold, dim, and dark. Black and white's, then colour's.\n")
         f.write("TCols   .byte %s\n        .byte %s\n" % (cols(BW), cols(COLOURS)))
-        f.write("T_WHITE = %d\nT_DIM   = %d\n" % (TITLE_ORDER.index("N"), TITLE_ORDER.index("D")))
+        f.write("T_WHITE = %d\nT_GOLD  = %d\nT_DIM   = %d\n" % tuple(TITLE_ORDER.index(c) for c in "NgD"))
         f.write("TRowTop .byte %s\n" % ", ".join(str(r * ROW_LINES) for r in range(H)))
+        f.write("TRowEnd .byte %s\n" % ", ".join(str(r * ROW_LINES + 20) for r in range(H)))
+        f.write("Mul21   .byte 0, 21, 42, 63\n")
         codes = [2 * (title_opt(band) or 0) + (1 if title_opt(band) and gap(band) else 0) for band in range(HUD_N)]
-        f.write("; Each band of the bars: 0 dark, or twice the number of its choice, and 1 more for a gap.\n")
+        f.write("; Each band of the bars: 0 dark, or twice the number of its line, and 1 more for a gap.\n")
         f.write("THudC   .byte %s\n" % ", ".join(str(c) for c in codes))
-        f.write("T_ANIM  = %d\n" % T_ANIM)
+        f.write("T_ANIM  = %d\nN_ANIM  = %d\n" % (T_ANIM, len(ANIM)))
     with open(os.path.join(out, "titletext.inc"), "w") as f:
         f.write("; Made by tools/screen.py, for the title's words' slice.\n")
 
@@ -573,27 +635,26 @@ def write_title(out):
                                    for col in range(W) if COL_REG[col] == reg))
             return out
 
-        def bar_text(text):
-            """A word in the bars, from block 4, as 25 bytes: each of five playfield bytes' five rows."""
-            rows = [("...." + r).ljust(40, ".") for r in text_rows(text)]
+        def bar_text(rows):
+            """A line of the bars, from block 4, as 25 bytes: each of five playfield bytes' five rows."""
+            assert max(len(r) for r in rows) <= 36, rows
+            rows = [("...." + r).ljust(40, ".") for r in rows]
             return [six(rows[r])[k] for k in range(1, 6) for r in range(5)]
-        f.write("; A picture and its word, 20 bytes each: for each of the four playfield bytes, five rows.\nAnimPic\n")
-        for item in range(len(ANIM)):
-            f.write("        .byte %s\n" % dotbytes(board_text(anim_rows(item))))
-        f.write("; 1 PLAYER and 2 PLAYERS, the same way.\nPlayersPic\n")
-        for text in PLAYERS:
-            f.write("        .byte %s\n" % dotbytes(board_text(text_rows(text))))
-        f.write("; The rival, 25 bytes each: for each of five playfield bytes, five rows. Plain, shrewd, sharp, and nothing.\nRivalPic\n")
-        for who in (3, 0, 1, 2):
-            f.write("        .byte %s\n" % dotbytes(bar_text(RIVALS[who])))
-        f.write("; The lands' names, the same way.\n")
-        for n, name in enumerate(LAND_NAMES):
-            f.write("Land%d   .byte %s\n" % (n, dotbytes(bar_text(name))))
-        f.write("LandLo  .byte %s\n" % ", ".join("<Land%d" % n for n in range(NLANDS)))
-        f.write("LandHi  .byte %s\n" % ", ".join(">Land%d" % n for n in range(NLANDS)))
-        f.write("Mul20   .byte %s\n" % ", ".join(str(20 * n) for n in range(len(ANIM))))
-        f.write("Mul25   .byte 0, 25, 50, 75\n")
-        f.write("N_ANIM  = %d\n" % len(ANIM))
+        f.write("; What a row of the board's lines can hold, 20 bytes each: for each of the four playfield\n")
+        f.write("; bytes, five rows. Nothing, START, SETTINGS, one person, two, EASY, NORMAL, HARD, FOG ON, FOG OFF.\nBoardPic\n")
+        for rows in BOARD_PICS:
+            f.write("        .byte %s\n" % dotbytes(board_text(rows)))
+        f.write("Mul20   .byte %s\n" % ", ".join(str(20 * n) for n in range(len(BOARD_PICS))))
+        f.write("; The last line of a row's small letters, in its 21.\n")
+        f.write("RowLast .byte %s\n" % ", ".join(str(o + 8) for o in ROW_OFF))
+        f.write("; What a line of the bars can, 25 bytes each: for each of five playfield bytes, five rows.\n")
+        f.write("; Nothing, SOUND ON, SOUND OFF, the pictures and their words, the lands' names.\n")
+        for n, rows in enumerate(BAR_PICS):
+            f.write("Bar%-2d   .byte %s\n" % (n, dotbytes(bar_text(rows))))
+        f.write("WBarLo  .byte %s\n" % ", ".join("<Bar%d" % n for n in range(len(BAR_PICS))))
+        f.write("WBarHi  .byte %s\n" % ", ".join(">Bar%d" % n for n in range(len(BAR_PICS))))
+        f.write("BP_ONE  = %d\nBP_EASY = %d\nBP_FOG  = %d\nBP_SETTINGS = %d\n" % (BP_ONE, BP_EASY, BP_FOG, BP_SETTINGS))
+        f.write("BAR_SOUND = %d\nBAR_ANIM = %d\nBAR_LAND = %d\n" % (BAR_SOUND, BAR_ANIM, BAR_LAND))
 
 
 def dotbytes(values):
@@ -664,7 +725,10 @@ def write(out):
 
 
 if __name__ == "__main__":
-    if "--title" in sys.argv:
+    if "--settings" in sys.argv:
+        for line in title_screen(Title(page=1)):
+            print(line.rstrip())
+    elif "--title" in sys.argv:
         for line in title_screen():
             print(line.rstrip())
     elif "--screen" in sys.argv:

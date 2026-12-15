@@ -308,24 +308,28 @@ class Table:
         if self.z("room") != 0:
             self.say("RESET did not go back to the title")
 
-    def start(self, level, land):
+    def start(self, level, land, fog_off=False):
         """From the title, a game against `level` on a land."""
         self.title()
-        self.poke("SET", gen.SET_OF[level] | land << 2)
+        self.poke("SET", gen.SET_OF[level] | land << 2 | (0x80 if fog_off else 0))
         self.lab.press(fire=True)
         self.lab.frames(30)
         if self.z("room") != 1:
             self.say("fire on the title did not start a game")
         self.settle()
 
-    def game(self, one, two, seed, walk=False, look=False, sweep_every=0, level=0):
+    def game(self, one, two, seed, walk=False, look=False, sweep_every=0, level=0, fog_off=False):
         """A whole game. level 0: between two of the model's players, as two
         people. Otherwise `one` against the cartridge's own player.
         -> the model, ended."""
         self.land = (self.land * 5 + 7) % len(gen.LANDS)       # another land each game
         self.lands.append(self.land)
-        self.start(level, self.land)
+        self.start(level, self.land, fog_off)
         self.new(level)
+        if fog_off:                 # both sides have seen the whole land
+            for p in (1, 2):
+                for row in self.g.seen[p]:
+                    row[:] = [True] * 8
         self.same_state("at the start")
         rng = random.Random(seed)
         names = {1: one, 2: two}
@@ -358,7 +362,7 @@ def main():
     def title_wrong(what=""):
         """Settle, then what of the title's bytes is not the model's."""
         for _ in range(200):
-            if t.z("DP") == 21 and t.z("HDIRT") == 0:
+            if t.z("HDIRT") == 0 and t.z("CROW") == 0 and t.z("Q") == 0:
                 break
             lab.frame()
         else:
@@ -370,12 +374,14 @@ def main():
             got = list(ram[k * 128:k * 128 + S.BLINES])
             if got != want[k * 128:k * 128 + S.BLINES]:
                 bad.append("picture table %d, lines %s" % (k, [y for y in range(S.BLINES) if got[y] != want[k * 128 + y]][:4]))
-        if list(ram[0x200:0x200 + S.BLINES]) != S.title_colours(tm):
-            bad.append("the picture's colours")
+        got, want = list(ram[0x200:0x200 + S.BLINES]), S.title_colours(tm)
+        if got != want:
+            bad.append("the picture's colours, lines %s" % [y for y in range(S.BLINES) if got[y] != want[y]][:4])
         got, want = list(ram[HUD_AT:HUD_AT + 8 * S.HUD_N]), S.title_hud(tm)
         bad += ["bars byte %d ($%02X, not $%02X)" % (i, got[i], want[i]) for i in range(len(got)) if got[i] != want[i]][:3]
-        if (t.z("SET"), t.z("MSEL")) != (tm.set, tm.opt):
-            bad.append("SET and the line are $%02X and %d, not $%02X and %d" % (t.z("SET"), t.z("MSEL"), tm.set, tm.opt))
+        got = (t.z("SET"), t.z("MSEL"), t.z("Q", 3), t.z("RIVAL") >> 7)
+        if got != (tm.set, tm.opt, tm.page, int(tm.sound_off)):
+            bad.append("SET, the line, the page and the sound are %s, not %s" % (got, (tm.set, tm.opt, tm.page, int(tm.sound_off))))
         return [what + ": " + b for b in bad]
 
     def held(stick):
@@ -387,14 +393,17 @@ def main():
         lab.frame(fire=True)
         lab.frames(3)
 
+    def who(n):
+        tm.set = (tm.set & 0xFC) | n
+
     lab.frames(10)
     bad = title_wrong("at the start")
     r.append((not bad and t.z("room") == 0,
-              "the cartridge starts on the title screen: the name, HOME and its picture, 1 PLAYER in white, SHREWD and "
-              "HIGHLANDS dim, every byte the model's" + (f"; NOT: {bad}" if bad else "")))
+              "the cartridge starts on the title: the name, START in white, SETTINGS dim, and HOME with its picture, "
+              "every byte the model's" + (f"; NOT: {bad}" if bad else "")))
     bad = []
     seen = []
-    for _ in range(S.N_ANIM if hasattr(S, "N_ANIM") else len(S.ANIM)):
+    for _ in range(len(S.ANIM)):
         while t.z("BLINK") & (S.T_ANIM - 1):
             lab.frame()
         lab.frame()
@@ -402,91 +411,166 @@ def main():
         seen.append(S.ANIM[tm.item][1])
     r.append((not bad and seen == [w for _, w in S.ANIM[1:]] + [S.ANIM[0][1]],
               f"every {S.T_ANIM} frames the next picture and its word: {', '.join(seen)}" + (f"; NOT: {bad[:3]}" if bad else "")))
+    bad = []
+    lab.press("R")                      # the stick sideways does nothing here
+    lab.press("U")
+    bad += title_wrong("up on START")
+    lab.press("D")
+    tm.opt = 1
+    bad += title_wrong("down")
+    lab.press("D")
+    bad += title_wrong("down on SETTINGS")
+    lab.press(fire=True)
+    tm.page, tm.opt = 1, 0
+    bad += title_wrong("fire on SETTINGS")
+    r.append((not bad and t.z("room") == 0,
+              "down chooses SETTINGS and fire opens the page: a heading, one person in white, NORMAL, FOG ON, SOUND ON "
+              "and HIGHLANDS dim" + (f"; NOT: {bad[:3]}" if bad else "")))
 
-    # The rival: down a line, and fire held with the stick
+    # The rival's level
     bad = []
     seen = []
     lab.press("D")
     tm.opt = 1
     bad += title_wrong("down")
-    for stick, who in (("R", 1), ("R", 3), ("R", 0), ("L", 3), ("L", 1)):
+    for stick, n in (("R", 1), ("R", 3), ("R", 0), ("L", 3), ("L", 1)):
         held(stick)
-        tm.set = (tm.set & 0x7C) | who
-        seen.append(S.RIVALS[who])
-        bad += title_wrong("the rival")
+        who(n)
+        seen.append(S.LEVELS[n])
+        bad += title_wrong("the level")
     lab.press("R")                      # and without fire
-    tm.set = (tm.set & 0x7C) | 3
-    seen.append(S.RIVALS[3])
-    bad += title_wrong("the rival, fire up")
+    who(3)
+    seen.append(S.LEVELS[3])
+    bad += title_wrong("the level, fire up")
     r.append((not bad and t.z("room") == 0,
-              f"down, then fire held and the stick, changes the rival and round, and does not start the game: {', '.join(seen)}"
+              f"fire held and the stick, or the stick alone, changes the level and round, and does not leave the page: {', '.join(seen)}"
+              + (f"; NOT: {bad[:3]}" if bad else "")))
+
+    # Fog and sound
+    bad = []
+    lab.press("D")
+    tm.opt = 2
+    bad += title_wrong("down to the fog")
+    held("R")
+    tm.set |= 0x80
+    bad += title_wrong("fog off")
+    lab.press("D")
+    tm.opt = 3
+    bad += title_wrong("down to the sound")
+    held("L")
+    tm.sound_off = True
+    bad += title_wrong("sound off")
+    quiet = True
+    for stick in "UD":                  # with the sound off a change makes none
+        for k in range(6):
+            lab.frame(stick if k < 3 else "")
+            quiet &= lab.m.tia[0x19] == 0
+    bad += title_wrong("up and down again")
+    r.append((not bad and quiet, "FOG OFF and SOUND OFF, and with the sound off a change is silent"
               + (f"; NOT: {bad[:3]}" if bad else "")))
 
     # The land
     bad = []
     seen = []
     lab.press("D")
-    tm.opt = 2
-    bad += title_wrong("down again")
+    tm.opt = 4
+    bad += title_wrong("down to the land")
     lab.press("D")                      # there is no line under it
     bad += title_wrong("down at the last line")
     for stick in "RRLLLR":
         held(stick)
         land = (tm.land + (1 if stick == "R" else -1)) % S.NLANDS
-        tm.set = (tm.set & 3) | land << 2
+        tm.set = (tm.set & 0x83) | land << 2
         seen.append(S.LAND_NAMES[land])
         bad += title_wrong("the land")
     for _ in range(60):                 # held, it goes on
         lab.frame("R", fire=True)
     lab.frames(3)
-    far = t.z("SET") >> 2
+    far = (t.z("SET") >> 2) & 31
     tm.set = t.z("SET")
     bad += title_wrong("the land, held")
-    r.append((not bad and far > 4 and t.z("room") == 0,
+    r.append((not bad and far > 4 and t.z("room") == 0 and tm.set & 0x83 == 0x83,
               f"the land by its name, and round: {', '.join(seen)}; held for a second it reached {S.LAND_NAMES[far]}"
               + (f"; NOT: {bad[:3]}" if bad else "")))
     names = []
     for n in range(S.NLANDS):
-        t.poke("SET", n << 2 | 3)
-        t.poke("HDIRT", 0x20)
-        tm.set = n << 2 | 3
+        t.poke("SET", n << 2 | 0x83)
+        t.poke("HDIRT", 0x80)
+        tm.set = n << 2 | 0x83
         if title_wrong("land %d" % n):
             names.append(n)
     r.append((not names, f"all {S.NLANDS} names are drawn as the model spells them" + (f"; NOT lands {names}" if names else "")))
 
     # The players
     bad = []
-    lab.press("U")
-    tm.opt = 1
-    bad += title_wrong("up")
-    lab.press(select=True)              # SELECT: two players, and the rival's line is gone
-    tm.set, tm.opt = (tm.set & 0x7C) | 2, 0
-    bad += title_wrong("SELECT")
-    lab.press("D")                      # down goes past the rival's line
-    tm.opt = 2
-    bad += title_wrong("down past the rival")
-    lab.press("U")
+    for _ in range(4):
+        lab.press("U")
     tm.opt = 0
-    bad += title_wrong("up past the rival")
-    held("R")                           # one player again: the rival is the one chosen before
-    tm.set = (tm.set & 0x7C) | 3
-    bad += title_wrong("one player again")
+    bad += title_wrong("up to the first line")
     lab.press("U")                      # there is no line above
     bad += title_wrong("up at the first line")
-    r.append((not bad, "SELECT or the stick on the first line: 2 PLAYERS, no rival's line, and up and down pass it; "
-              "1 PLAYER again brings back the rival chosen before" + (f"; NOT: {bad[:3]}" if bad else "")))
+    held("R")                           # two people: the level's line is gone
+    who(2)
+    bad += title_wrong("two players")
+    lab.press("D")                      # and down goes past it
+    tm.opt = 2
+    bad += title_wrong("down past the level")
+    lab.press("U")
+    tm.opt = 0
+    bad += title_wrong("up past the level")
+    lab.press("L")                      # one player again: the level is the one chosen before
+    who(3)
+    bad += title_wrong("one player again")
+    r.append((not bad, "two people: no level's line, and up and down pass it; one again brings back the level chosen before"
+              + (f"; NOT: {bad[:3]}" if bad else "")))
     bad = []
     for kw, attr in (({"bw": True}, "bw"), ({"left_a": True}, "filled")):
-        set_switch(lab, kw)
-        setattr(tm, attr, True)
-        lab.frames(4)
-        bad += title_wrong(attr)
-        set_switch(lab, None)
-        setattr(tm, attr, False)
-        lab.frames(4)
-        bad += title_wrong("back from " + attr)
-    r.append((not bad, "the title in black and white, and filled, and back" + (f"; NOT: {bad[:3]}" if bad else "")))
+        for page in (1, 0):
+            set_switch(lab, kw)
+            setattr(tm, attr, True)
+            lab.frames(4)
+            bad += title_wrong(attr)
+            set_switch(lab, None)
+            setattr(tm, attr, False)
+            lab.frames(4)
+            bad += title_wrong("back from " + attr)
+            lab.press(select=True)          # SELECT: the other page
+            tm.page, tm.opt = 1 - tm.page, 0
+            bad += title_wrong("SELECT")
+    r.append((not bad and tm.page == 1, "both pages in black and white, and filled, and back; SELECT goes from one to the other"
+              + (f"; NOT: {bad[:3]}" if bad else "")))
+    lab.press(fire=True)                # fire tapped on the settings: the title
+    tm.page = 0
+    bad = title_wrong("fire on the settings")
+    r.append((not bad and t.z("room") == 0, "fire tapped on the settings goes back to the title, with START chosen"
+              + (f"; NOT: {bad[:3]}" if bad else "")))
+
+    # ---- no fog, and no sound, in the game
+    lab.press(fire=True)
+    lab.frames(30)
+    t.settle()
+    t.level, t.land = 1, tm.land
+    t.new()
+    for p in (1, 2):
+        for row in t.g.seen[p]:
+            row[:] = [True] * 8
+    t.same_state("with no fog")
+    t.same_screen("with no fog")
+    seen_all = all(b & 0xC0 == 0xC0 for b in t.cart_board())
+    lab.press("U")
+    loud = 0
+    for stick, fire in (("", 1), ("", 1), ("R", 1), ("R", 1), ("", 1), ("", 0), ("", 0), ("", 1), ("", 1), ("", 0), ("", 0)):
+        lab.frame(stick, fire=bool(fire))       # the menu stepped, and then an action done
+        loud = max(loud, lab.m.tia[0x19])
+    r.append((not t.wrong and seen_all and t.z("room") == 1 and t.z("SND") > 0 and loud == 0,
+              f"START with FOG OFF and SOUND OFF: the easy rival on {S.LAND_NAMES[tm.land]}, every square seen by both sides, "
+              "the screen the model's, and no sound from the menu" + (f"; NOT: {t.wrong}" if t.wrong else "")))
+    t.title()
     t.poke("SET", 0)
+    t.poke("RIVAL", 0)
+    t.level, t.land = 2, 0
+    t.new()
+    tm.set, tm.sound_off = 0, False
     lab.frames(2)
 
     # ---- the opening
@@ -570,19 +654,21 @@ def main():
 
     # ---- against the cartridge's own player
     names = {1: "plain", 2: "shrewd", 3: "sharp"}
-    trials = [("shrewd", 2, 11, True), ("sharp", 3, 12, False), ("plain", 1, 13, False), ("rusher", 3, 14, False),
-              ("turtle", 2, 15, False), ("careless", 3, 17, False)]
+    trials = [("shrewd", 2, 11, True, False), ("sharp", 3, 12, False, False), ("plain", 1, 13, False, False),
+              ("rusher", 3, 14, False, False), ("turtle", 2, 15, False, False), ("careless", 3, 17, False, False),
+              ("sharp", 2, 21, True, True), ("rusher", 3, 22, False, True)]
     if quick:
-        trials = trials[:2]
-    for one, level, seed, look in trials:
+        trials = [trials[0], trials[6]]
+    for one, level, seed, look, fog_off in trials:
         if t.wrong:
             break
         before = t.moves
-        g = t.game(one, None, seed, look=look, walk=look, sweep_every=20, level=level)
+        g = t.game(one, None, seed, look=look, walk=look, sweep_every=20, level=level, fog_off=fog_off)
         ends.add(g.how)
         who = "a draw" if g.winner == 0 else "the computer wins" if g.winner == 2 else "player 1 wins"
         r.append((not t.wrong, f"the model's {one} against the cartridge's {names[level]} rival: {t.moves - before} moves "
                   f"each, turn {g.turn}, {g.how}, {who}" + (", the screen checked" if look else "")
+                  + (", with no fog" if fog_off else "")
                   + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
     if t.think:
         r.append((max(t.think) < 240, f"the computer took {len(t.think)} turns and made {t.rival_moves} moves, free explores among them, "
@@ -594,9 +680,9 @@ def main():
         r.append((t.blocks > 0, f"squares of the computer's that player 1 had not seen showed as blocks, up to {t.blocks} at once"))
     r.append((t.looks > 50, f"the screen's bytes were compared with the model's {t.looks} times"))
     r.append(({"home taken", "squares counted"} <= ends or quick, f"the games ended in these ways: {', '.join(sorted(ends))}"))
-    kept = t.z("SET") & 0x7F
+    kept = t.z("SET")
     t.title()
-    tm.set, tm.opt = kept, 0
+    tm.set, tm.opt, tm.page = kept, 0, 0
     bad = title_wrong("after RESET")
     r.append((not t.wrong and not bad and t.z("room") == 0,
               "RESET goes back to the title with the choices as they were, and it is drawn again"

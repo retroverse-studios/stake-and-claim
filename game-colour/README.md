@@ -24,28 +24,43 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 | Stick | Moves the cursor from square to square |
 | Fire held, stick left or right | Moves the marker along the menu, to the action before or the next that can be done on the cursor's square |
 | Fire tapped | Does the action the marker is under, when the button is let go. A low note if the menu does not show that action here |
-| RESET | Back to the title screen |
+| RESET | Back to the title |
 | Left difficulty | B striped, A filled (every other frame is drawn a line lower; it shimmers on a TV) |
 | TV type | Colour, or greys |
 
-## The title screen
+## The title screen and the settings
 
-The name in big blocks. Under it one of the game's pictures with its word beside it, a new one every two seconds: HOME, EXPLORE, CLAIM, FARM, MINE, FORT, ATTACK, END. Then three choices, one to a line. The chosen line is white and the others dim.
+![The settings](shots/settings.png)
+
+**The title.** The name in big blocks, then START and SETTINGS, and at the bottom one of the game's pictures with its word beside it, a new one every two seconds: HOME, EXPLORE, CLAIM, FARM, MINE, FORT, ATTACK, END TURN.
+
+| Control | What it does |
+| --- | --- |
+| Stick up or down | Chooses START or SETTINGS. The chosen one is white |
+| Fire | Starts the game, or opens the settings |
+| SELECT | Opens the settings |
+
+**The settings.** Five lines. The chosen line is white and the others dim.
 
 | Line | Choices |
 | --- | --- |
-| Players | 1 PLAYER, against the computer, or 2 PLAYERS, with the joystick passed between you |
-| Rival | PLAIN, SHREWD or SHARP, from the easiest to the hardest. With two players this line is not there |
+| Players | One person, against the computer, or two, with the joystick passed between you |
+| Level | EASY, NORMAL or HARD: how well the computer plays. With two people this line is not there |
+| Fog | FOG ON: you see only the land your realm has reached. FOG OFF: both sides see the whole land from the start |
+| Sound | SOUND ON or SOUND OFF |
 | Land | One of 32, by its name |
 
 | Control | What it does |
 | --- | --- |
 | Stick up or down | Chooses a line |
 | Fire held, stick left or right | Changes the chosen line. On the land, held, it goes on. The stick alone does the same |
-| Fire tapped | Starts the game |
-| SELECT | 1 PLAYER or 2 PLAYERS |
+| Fire tapped, or SELECT | Back to the title |
 
-RESET in the game comes back here with the choices as they were.
+RESET in the game comes back to the title with the settings as they were.
+
+Striped or filled, and colour or greys, are not on this page. They are the left difficulty and TV type switches, and a setting on the screen could not move a switch.
+
+In the code and the other pages of this repo the three levels are the plain, shrewd and sharp rival.
 
 ### The lands
 
@@ -116,7 +131,7 @@ When the game is over the fog lifts, the turns bar takes the winner's colour (wh
 
 `make shot` runs the opening in a second emulator and compares its picture with the model, block by block.
 
-On 2026-12-15 both passed. The test: 36 checks, 36,669 frames, every one 262 lines. The title screen's bytes against the model: each of the eight pictures and words as it comes round, every choice changed with the stick, all 32 names, black and white, and filled. Ten whole games on ten lands, four between two people and six against the cartridge's rival at its three levels; the rival made 242 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 158 times. The games ended in all three ways. The screenshots, of the title and of the opening: 0 of 159 lines differ from the model in each, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
+On 2026-12-15 both passed. The test: 42 checks, 49,598 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, black and white, and filled. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 319 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 240 times. The games ended in all three ways. The screenshots, of the title and of the opening: 0 of 159 lines differ from the model in each, and the colours on them are each their own. A screenshot of the settings page was compared the same way by hand, with the same result. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
 
 Not checked by a program: the black and white and filled pictures as a TV shows them (their bytes are checked), and the sounds.
 

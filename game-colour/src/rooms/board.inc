@@ -20,7 +20,7 @@
 ; The picture is cartridge RAM that ColKernel, in the fixed slice, reads
 ; line by line. BoardDraw writes one square's share of it.
 
-B_SEED_TICKS    = 12            ; laying out 12 squares
+B_SEED_TICKS    = 26            ; laying out 12 squares, and with no fog marking them seen
 B_DRAW_TICKS    = 24            ; drawing one square
 B_COL_TICKS     = 14            ; colouring a row of squares' lines
 B_OPEN_TICKS    = 48            ; what can be done on a square: the rules count the realm
@@ -120,7 +120,18 @@ BoardWork
         rts
 .seed
         FART SeedUnit
-        lda SEEDN
+        bit SET                 ; no fog: both sides have seen the 12 squares just laid out
+        bpl .fog
+        lda #12
+        sta TMP
+        ldx SEEDN
+.seen   dex
+        jsr BoardRd
+        ora #$C0
+        jsr BoardWr
+        dec TMP
+        bne .seen
+.fog    lda SEEDN
         cmp #NSQUARES
         bcc .units
         jsr BoardAll
@@ -288,11 +299,13 @@ BoardTick
         bne .snd
         lda FSQ
         jsr BoardQueue
-.snd    lda SND
+.snd    bit RIVAL               ; the sound is off
+        bmi .hush
+        lda SND
         beq .out
         dec SND
         bne .out
-        lda #0
+.hush   lda #0
         sta AUDV0
 .out    rts
 
@@ -486,8 +499,7 @@ BoardTap
         lda #4
         sta SND
         lda #6
-        sta AUDV0
-        rts
+        jmp BoardVol
 
 ; BoardNo: a low note: not here.
 BoardNo lda #6
@@ -497,8 +509,7 @@ BoardNo lda #6
         lda #10
         sta SND
         lda #6
-        sta AUDV0
-        rts
+        jmp BoardVol
 
 ; BoardAlarm: the sound of a square lost to the computer.
 BoardAlarm
@@ -509,8 +520,15 @@ BoardAlarm
         lda #14
         sta SND
         lda #8
+        jmp BoardVol
+
+; BoardVol: the volume A, unless the sound is off.
+        SUBROUTINE
+BoardVol
+        bit RIVAL
+        bmi .off
         sta AUDV0
-        rts
+.off    rts
 
 ; BoardDraw: write square A's 21 lines, with the cursor's bars if it is
 ; there and showing. Land player 1 has not seen is dark until the game is
