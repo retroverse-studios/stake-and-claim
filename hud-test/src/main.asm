@@ -29,7 +29,7 @@ BRDW            = $F600
 ; The bars: HUD_N bands, each six playfield bytes shown for a number of
 ; lines, with a colour for each half of the screen. Nine tables of HUD_N
 ; bytes, after the board in the same page, so BoardWr writes them too.
-HUD_N           = 20
+HUD_N           = 23
 HUD             = BRD + NSQ
 HA              = HUD
 HB              = HUD + HUD_N
@@ -42,11 +42,11 @@ HColL           = HUD + 7*HUD_N
 HColR           = HUD + 8*HUD_N
 ; The bands, from the last drawn to the first. A band of no lines ends a run.
 HB_MARK2        = 1             ; the bar under the chosen action
-HB_MENU         = 2             ; the actions' letters: five bands, the bottom row first
-HB_PRICE        = 9             ; the price: dots and dashes
-HB_DIGIT        = 11            ; food and gold: five bands, the bottom row first
-HB_LOW          = 16            ; where the run under the board starts
-HB_TOP          = 18            ; the turns left, above the board
+HB_MENU         = 2             ; the actions' pictures: ten bands of a line, the bottom row first, each row a dark line and a lit one
+HB_PRICE        = 13            ; the price: dots and dashes
+HB_DIGIT        = 15            ; food and gold: five bands, the bottom row first
+HB_LOW          = 20            ; where the run under the board starts
+HB_TOP          = 22            ; the turns left, above the board
 NSQ             = 48
 HOME1           = 40            ; A6
 HOME2           = 7             ; H1
@@ -66,6 +66,8 @@ colT0   ds 1                    ; and plain, hill, wood and water
 colT1   ds 1
 colT2   ds 1
 colT3   ds 1
+hudlow  ds 1                    ; the first band under the board: one later on a frame that is a line lower
+shiftf  ds 1                    ; bit 7: this frame the board is a line lower (the filled picture)
         include "rooms/board_zp.inc"
 BOARDZP_END
         IF BOARDZP_END > $F4

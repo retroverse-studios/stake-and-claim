@@ -23,10 +23,10 @@ left half of a line has one colour and the right half another.
     3    dark
     2    the price of the chosen action for the square under the cursor: a
          dot is 1 and a dash is 5, under the number it is paid from
-    2    dark
-    1    dark
+    3    dark
     10   the actions that can be done on the cursor's square: claim, farm,
-         mine, fort, attack, explore, end turn
+         mine, fort, attack, explore, end turn, in the colour of the
+         player whose turn it is, lit on every other line as the board is
     1    a white bar under the chosen action
     1    dark
 
@@ -53,9 +53,20 @@ COLOURS = {"W": 0x46,   # player 1: red
            "2": 0xD4,   # wood: dark green
            "3": 0xAC,   # water: light blue
            "f": 0xCC,   # food: bright green
-           "g": 0x1C,   # gold: yellow
-           "m": 0x08}   # the actions' letters: grey
+           "g": 0x1C}   # gold: yellow
 COLOUR_ORDER = "WEN0123"
+# With the TV type switch at black and white: player 1 bright, player 2
+# dim, and the lands told apart by where their bars sit. The bars' colours
+# keep their brightness and lose their colour.
+BW = {"W": 0x0E, "E": 0x06, "N": 0x0E, "0": 0x08, "1": 0x06, "2": 0x04, "3": 0x0C}
+
+
+def colour(c, bw=False):
+    if c == " ":
+        return 0
+    if not bw:
+        return COLOURS[c]
+    return BW[c] if c in BW else COLOURS[c] & 0x0F
 
 # What stands on a square you own: bare, farm, mine, fort, and the home.
 # Pictures, not letters. The house, the works and the tower are County
@@ -192,11 +203,14 @@ INCOME = 2                              # food and gold at the start of a turn
 STORE_MAX = 99
 FLASH = 48                              # frames a changed square flashes
 
-HUD_N = 20
-HB_MARK2, HB_MENU, HB_MARK1, HB_PRICE, HB_DIGIT, HB_LOW, HB_TOP = 1, 2, 7, 9, 11, 16, 18
-BAND_LINES = [0, 1, 2, 2, 2, 2, 2, 1, 2, 2, 3, 2, 2, 2, 2, 2, 1, 0, 2, 0]
-BAND_COL = ["  ", "NN", "mm", "mm", "mm", "mm", "mm", "  ", "  ", "fg", "  ",
-            "fg", "fg", "fg", "fg", "fg", "  ", "  ", "  ", "  "]
+HUD_N = 23
+HB_MARK2, HB_MENU, HB_PRICE, HB_DIGIT, HB_LOW, HB_TOP = 1, 2, 13, 15, 20, 22
+# The menu is ten bands of a line: each row of its pictures is a lit line
+# and then a line that is dark, as the board's are, or lit too when the
+# picture is filled.
+BAND_LINES = [0, 1] + [1] * 10 + [3, 2, 3, 2, 2, 2, 2, 2, 1, 0, 2]
+BAND_COL = ["  ", "NN"] + ["  "] * 10 + ["  ", "fg", "  ", "fg", "fg", "fg", "fg", "fg", "  ", "  ", "  "]
+assert len(BAND_LINES) == len(BAND_COL) == HUD_N
 assert sum(BAND_LINES[1:HB_LOW + 1]) == 30
 
 
@@ -209,6 +223,8 @@ class State:
         self.left = TURNS
         self.food = [12, 9]
         self.gold = [16, 14]
+        self.bw = False
+        self.filled = False
 
 
 def price(st):
@@ -302,8 +318,8 @@ def band_blocks(st, band, all=False):
         put(24 if gold else 4, price_blocks(n))
     elif band == HB_MARK2:
         put(4 + 4 * st.act, "####")
-    elif HB_MENU <= band < HB_MENU + 5:
-        r = HB_MENU + 4 - band
+    elif HB_MENU <= band < HB_MENU + 10:
+        r = (HB_MENU + 9 - band) // 2
         for a, g in enumerate(MENU):
             if all or result(st, a) is not None:
                 put(4 + 4 * a, g.split()[r])
@@ -313,6 +329,9 @@ def band_blocks(st, band, all=False):
 def band_colours(st, band):
     if band == HB_TOP:
         return "WE"[st.who] * 2
+    if HB_MENU <= band < HB_MENU + 10:      # the menu, in the colour of whose turn it is
+        lit = (band - HB_MENU) % 2 == 1 or st.filled
+        return "WE"[st.who] * 2 if lit else "  "
     return BAND_COL[band]
 
 
@@ -336,8 +355,8 @@ def hud_ram(st):
             ram[k * HUD_N + band] = v
         ram[6 * HUD_N + band] = BAND_LINES[band]
         left, right = band_colours(st, band)
-        ram[7 * HUD_N + band] = COLOURS.get(left, 0)
-        ram[8 * HUD_N + band] = COLOURS.get(right, 0)
+        ram[7 * HUD_N + band] = colour(left, st.bw)
+        ram[8 * HUD_N + band] = colour(right, st.bw)
     return ram
 
 
@@ -373,6 +392,8 @@ def write(gen):
         f.write("TerSlot .byte %s\n" % ", ".join(str(s * 8 + k) for s, k in LAND_SLOT))
         f.write("; This frame's colours, in the order of the variables.\n")
         f.write("Cols    .byte %s\n" % dotbytes([COLOURS[c] for c in COLOUR_ORDER]))
+        f.write("        .byte %s\n" % dotbytes([BW[c] for c in COLOUR_ORDER]))
+        f.write("WhoBW   .byte %s\n" % dotbytes([BW["W"], BW["E"]]))
         f.write("; The numbers: five bytes each, a row each, the left block in bit 3.\nDigit\n")
         for g in DIGIT_GLYPHS:
             f.write("        .byte %s\n" % dotbytes([REV4[n] for n in g]))
@@ -382,7 +403,7 @@ def write(gen):
         f.write("HudCL   .byte %s\n" % dotbytes([COLOURS.get(c[0], 0) for c in BAND_COL]))
         f.write("HudCR   .byte %s\n" % dotbytes([COLOURS.get(c[1], 0) for c in BAND_COL]))
         where, what = [], []
-        for band in range(HB_MENU, HB_MENU + 5):
+        for band in range(HB_MENU, HB_MENU + 10):
             for k, v in enumerate(six(band_blocks(st, band, all=True))):
                 if k in (1, 2, 3, 4):
                     where.append(N + k * HUD_N + band)

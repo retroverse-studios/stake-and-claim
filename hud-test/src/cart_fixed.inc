@@ -83,6 +83,9 @@ ColKernel
 .board  lda #$11                ; the board: the playfield mirrored
         sta CTRLPF
         ldy #0
+        bit shiftf              ; the filled picture: every other frame a line lower,
+        bpl .row                ; and a dark line fewer under the board
+        sta WSYNC
 .row    DLINE 0, 7, colN        ; the cursor's bar
         DLINE 0, 0, colW        ; the letter: five rows of blocks
         DLINE 256, 0, colE
@@ -114,7 +117,7 @@ ColKernel
         cpy #48
         beq .end
         jmp .row
-.end    ldy #HB_LOW
+.end    ldy hudlow
         jmp .bars
 
 ; HudClr: 0 to the bars' bytes from X-1 down to pcnt.

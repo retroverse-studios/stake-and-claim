@@ -30,6 +30,13 @@ BoardInit
         sta BLINK
         lda #$FF
         sta FSQ
+        sta BWLAST
+        sta FLAST
+        lda #HB_LOW             ; the display routine may run before BoardSwitches does
+        sta hudlow
+        lda #0
+        sta shiftf
+        sta MPH
         lda #TURNS
         sta TURN
         ldx #3
@@ -104,18 +111,63 @@ BoardSeed
         bne .l
         rts
 
-; The colours. Dark until the whole board has been drawn once.
+; The switches, and the colours. The board is dark until it has all been
+; drawn once.
+; Left difficulty at A: filled. The board's lines take turns, so a picture
+; is lit on every other line. Filled, every other frame is drawn a line
+; lower, which lights the lines between. It shimmers on a TV.
+; TV type at black and white: greys. The bars' colours are in cartridge
+; RAM, so they are asked for again when the switch moves.
         SUBROUTINE
 BoardSwitches
         lda #0
         sta COLUBK
-        ldx #6
-.l      lda #0
-        ldy DP
-        cpy #NSQ
+        sta shiftf
+        lda #HB_LOW
+        sta hudlow
+    IFNCONST SHOT_FILLED        ; (a build for a picture can fix a switch)
+        bit SWCHB
+        bvc .steady
+    ENDIF
+        lda frame
+        lsr
+        bcc .steady
+        ror shiftf
+        dec hudlow
+.steady lda SWCHB
+        and #$08
+    IFCONST SHOT_BW
+        lda #0
+    ENDIF
+        cmp BWLAST
+        beq .same
+        sta BWLAST
+        lda HDIRT
+        ora #$03
+        sta HDIRT
+.same   lda SWCHB               ; the menu's dark lines are lit when the picture is filled
+        and #$40
+    IFCONST SHOT_FILLED
+        lda #$40
+    ENDIF
+        cmp FLAST
+        beq .samef
+        sta FLAST
+        lda HDIRT
+        ora #$02
+        sta HDIRT
+.samef  ldy #6
+        lda BWLAST
+        bne .col
+        ldy #13
+.col    ldx #6
+.l      lda DP
+        cmp #NSQ
+        lda #0
         bcc .set
-        lda Cols,x
+        lda Cols,y
 .set    sta colW,x
+        dey
         dex
         bpl .l
         rts
@@ -579,10 +631,19 @@ HudUnit lda HDIRT
 .menu2  lda HDIRT
         and #$20
         beq .mark
-        lda HDIRT               ; and those letters, in a unit of their own: the two together are too long
+        lda MPH                 ; and those pictures, 20 bytes a unit: first the second half,
+        eor #MENU_N/2
+        sta MPH
+        bne .keep
+        lda HDIRT               ; then the first, and that is all
         and #$DF
         sta HDIRT
-        ldy #MENU_N-1
+.keep   lda MPH
+        clc
+        adc #MENU_N/2-1
+        tay
+        lda #MENU_N/2
+        sta HN
 .ml     sty GC
         tya
         and #$03
@@ -593,7 +654,8 @@ HudUnit lda HDIRT
         jsr BoardWr
         ldy GC
         dey
-        bpl .ml
+        dec HN
+        bne .ml
         rts
 .mark   lda HDIRT
         and #$10
@@ -641,7 +703,10 @@ HudUnit lda HDIRT
         sta HDIRT
         ldx #NSQ+8*HUD_N+HB_LOW-1       ; both tables in one go: HudCR follows HudCL
 .c1     lda HudCL-[NSQ+7*HUD_N],x
-        jsr BoardWr
+        ldy BWLAST
+        bne .cw
+        and #$0F                ; black and white: the colour's brightness only
+.cw     jsr BoardWr
         dex
         cpx #NSQ+7*HUD_N
         bne .c1
@@ -686,10 +751,41 @@ HudUnit lda HDIRT
         bne .tl
         ldx WHO
         lda WhoCol,x
+        ldy BWLAST
+        bne .tw
+        lda WhoBW,x
+.tw     sta TMP
         ldx #NSQ+7*HUD_N+HB_TOP
         jsr BoardWr
         ldx #NSQ+8*HUD_N+HB_TOP
-        jmp BoardWr
+        jsr BoardWr
+        lda #0                  ; the menu in the same colour: its lit lines, and
+        ldy FLAST               ; its dark ones too if the picture is filled
+        beq .gap
+        lda TMP
+.gap    sta TMP2
+        lda #9
+        sta TMPX
+.mc     lda TMPX
+        lsr
+        lda TMP
+        bcs .lit
+        lda TMP2
+.lit    sta GC
+        lda TMPX
+        clc
+        adc #NSQ+7*HUD_N+HB_MENU
+        tax
+        lda GC
+        jsr BoardWr
+        txa
+        adc #HUD_N
+        tax
+        lda GC
+        jsr BoardWr
+        dec TMPX
+        bpl .mc
+        rts
 
 ; HudNum: the number A, two digits, to the bands' byte at Y and the four
 ; below it. No tens digit under 10.

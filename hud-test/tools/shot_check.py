@@ -5,7 +5,7 @@
 The screenshot is 160 colour clocks by 212 lines, drawn 4 by 2. The picture
 is the model's 159 lines from the first that has anything on it. Every
 colour clock of every line must be lit or dark as the model says, and each
-of the model's ten colours must be one colour on the screen, different from
+of the model's nine colours must be one colour on the screen, different from
 the others.
 """
 import sys
@@ -36,7 +36,7 @@ print("the picture starts at line %d; %d of %d lines differ from the model; %d l
 one = all(len(v) == 1 for v in seen.values())
 apart = len({next(iter(v)) for v in seen.values()}) == len(seen)
 print("colours: %s" % ", ".join("%s #%02x%02x%02x" % ((c,) + next(iter(v))) for c, v in sorted(seen.items())))
-if not (one and apart and len(seen) == 10) or rest:
-    print("the ten colours are not ten, each its own")
+if not (one and apart and len(seen) == 9) or rest:
+    print("the nine colours are not nine, each its own")
     bad += 1
 sys.exit(1 if bad else 0)

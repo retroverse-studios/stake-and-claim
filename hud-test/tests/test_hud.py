@@ -225,6 +225,39 @@ def main():
     st = L.State()
     check("after RESET")
 
+    # the two switches
+    plain = lab.m.set_inputs
+    lab.m.set_inputs = lambda *a, **k: plain(*a, **dict(k, bw=True))
+    lab.frames(30)
+    st.bw = True
+    r.append((state_ok() and all(lab.z("colW", i) == L.BW[c] for i, c in enumerate(L.COLOUR_ORDER)),
+              "TV type at black and white: the board's and the bars' colours are the model's greys"))
+    lab.m.set_inputs = plain
+    lab.frames(30)
+    st.bw = False
+    r.append((state_ok() and all(lab.z("colW", i) == L.COLOURS[c] for i, c in enumerate(L.COLOUR_ORDER)),
+              "and at colour, the colours again"))
+    lab.m.set_inputs = lambda *a, **k: plain(*a, **dict(k, left_a=True))
+    st.filled = True
+    seen = []
+    for _ in range(60):
+        lab.frame()
+        seen.append((lab.z("shiftf"), lab.z("hudlow")))
+    r.append((state_ok(), "left difficulty at A: the menu's dark lines are lit too"))
+    r.append((set(seen) == {(0, L.HB_LOW), (0x80, L.HB_LOW - 1)} and all(a != b for a, b in zip(seen, seen[1:])),
+              "and every other frame the board is a line lower, with a dark line fewer under it"))
+    move("R")
+    lab.press(select=True)
+    L.select(st)
+    lab.frames(20)
+    r.append((state_ok(), "and the controls work as before"))
+    lab.m.set_inputs = plain
+    st.filled = False
+    lab.frames(12)
+    r.append((state_ok(), "at B the menu is striped again"))
+    r.append((set((lab.z("shiftf"), lab.z("hudlow")) for _ in range(4) if lab.frame() is None) == {(0, L.HB_LOW)},
+              "and the board is steady"))
+
     lab.finish(r)
     report(r)
 
