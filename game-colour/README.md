@@ -25,12 +25,14 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 | Fire held, stick left or right | Moves the marker along the menu, to the action before or the next that can be done on the cursor's square |
 | Fire tapped | Does the action the marker is under, when the button is let go. A low note if the menu does not show that action here |
 | RESET | Back to the title |
-| Left difficulty | B striped, A filled (every other frame is drawn a line lower; it shimmers on a TV) |
+| Left difficulty | In the game: B striped, A filled (every other frame is drawn a line lower; it shimmers on a TV) |
 | TV type | Colour, or greys |
 
 ## The title screen and the settings
 
 ![The settings](shots/settings.png)
+
+Both pages have a display routine of their own. The name and the settings' heading are playfield blocks, as the board is. The lines under them are small letters drawn with the two player sprites, each shown three times: 48 fine dots in the middle of the screen, the way Last Spur draws its small words. Each line is centred.
 
 **The title.** The name in big blocks, then START and SETTINGS, and at the bottom one of the game's pictures with its word beside it, a new one every two seconds: HOME, EXPLORE, CLAIM, FARM, MINE, FORT, ATTACK, END TURN.
 
@@ -58,7 +60,7 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 
 RESET in the game comes back to the title with the settings as they were.
 
-Striped or filled, and colour or greys, are not on this page. They are the left difficulty and TV type switches, and a setting on the screen could not move a switch.
+Striped or filled, and colour or greys, are not on this page. They are the left difficulty and TV type switches, and a setting on the screen could not move a switch. The left difficulty switch does nothing on these two pages: the small letters are not striped.
 
 In the code and the other pages of this repo the three levels are the plain, shrewd and sharp rival.
 
@@ -131,7 +133,7 @@ When the game is over the fog lifts, the turns bar takes the winner's colour (wh
 
 `make shot` runs the opening in a second emulator and compares its picture with the model, block by block.
 
-On 2026-12-15 both passed. The test: 42 checks, 49,598 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, black and white, and filled. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 319 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 240 times. The games ended in all three ways. The screenshots, of the title and of the opening: 0 of 159 lines differ from the model in each, and the colours on them are each their own. A screenshot of the settings page was compared the same way by hand, with the same result. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
+On 2026-12-15 both passed. The test: 42 checks, 45,951 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, and black and white. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 303 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 200 times. The games ended in all three ways. The screenshots, of the title, the settings and the opening: no line differs from the model in any of them, dot for dot on the title's two pages, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
 
 Not checked by a program: the black and white and filled pictures as a TV shows them (their bytes are checked), and the sounds.
 

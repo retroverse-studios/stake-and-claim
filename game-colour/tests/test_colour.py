@@ -362,23 +362,24 @@ def main():
     def title_wrong(what=""):
         """Settle, then what of the title's bytes is not the model's."""
         for _ in range(200):
-            if t.z("HDIRT") == 0 and t.z("CROW") == 0 and t.z("Q") == 0:
+            if t.z("HDIRT") == 0 and t.z("CROW") == 0 and t.z("DP") == 16:
                 break
             lab.frame()
         else:
             return [what + ": never settled"]
         tm.item = t.z("ACT")
         bad = []
-        want = S.title_dl(tm)
+        want = S.title_dl(tm.page)
         for k in range(4):
-            got = list(ram[k * 128:k * 128 + S.BLINES])
-            if got != want[k * 128:k * 128 + S.BLINES]:
-                bad.append("picture table %d, lines %s" % (k, [y for y in range(S.BLINES) if got[y] != want[k * 128 + y]][:4]))
-        got, want = list(ram[0x200:0x200 + S.BLINES]), S.title_colours(tm)
+            got = list(ram[k * 128:k * 128 + S.NAME_LINES])
+            if got != want[k * 128:k * 128 + S.NAME_LINES]:
+                bad.append("blocks' table %d, lines %s" % (k, [y for y in range(S.NAME_LINES) if got[y] != want[k * 128 + y]][:4]))
+        got, want = list(ram[0x200:0x200 + S.NAME_LINES]), S.title_colours(tm)
         if got != want:
-            bad.append("the picture's colours, lines %s" % [y for y in range(S.BLINES) if got[y] != want[y]][:4])
-        got, want = list(ram[HUD_AT:HUD_AT + 8 * S.HUD_N]), S.title_hud(tm)
-        bad += ["bars byte %d ($%02X, not $%02X)" % (i, got[i], want[i]) for i in range(len(got)) if got[i] != want[i]][:3]
+            bad.append("the blocks' colours, lines %s" % [y for y in range(S.NAME_LINES) if got[y] != want[y]][:4])
+        got, want = list(ram[HUD_AT:HUD_AT + 256]), S.title_text_ram(tm)
+        used = [k * 32 + i for k in range(6) for i in range(25)] + [192 + n for n in range(S.SLOTS)]
+        bad += ["letters' byte %d ($%02X, not $%02X)" % (i, got[i], want[i]) for i in used if got[i] != want[i]][:3]
         got = (t.z("SET"), t.z("MSEL"), t.z("Q", 3), t.z("RIVAL") >> 7)
         if got != (tm.set, tm.opt, tm.page, int(tm.sound_off)):
             bad.append("SET, the line, the page and the sound are %s, not %s" % (got, (tm.set, tm.opt, tm.page, int(tm.sound_off))))
@@ -495,7 +496,7 @@ def main():
     names = []
     for n in range(S.NLANDS):
         t.poke("SET", n << 2 | 0x83)
-        t.poke("HDIRT", 0x80)
+        t.poke("HDIRT", 0x10)
         tm.set = n << 2 | 0x83
         if title_wrong("land %d" % n):
             names.append(n)
@@ -524,7 +525,7 @@ def main():
     r.append((not bad, "two people: no level's line, and up and down pass it; one again brings back the level chosen before"
               + (f"; NOT: {bad[:3]}" if bad else "")))
     bad = []
-    for kw, attr in (({"bw": True}, "bw"), ({"left_a": True}, "filled")):
+    for kw, attr in (({"bw": True}, "bw"),):
         for page in (1, 0):
             set_switch(lab, kw)
             setattr(tm, attr, True)
@@ -537,7 +538,7 @@ def main():
             lab.press(select=True)          # SELECT: the other page
             tm.page, tm.opt = 1 - tm.page, 0
             bad += title_wrong("SELECT")
-    r.append((not bad and tm.page == 1, "both pages in black and white, and filled, and back; SELECT goes from one to the other"
+    r.append((not bad and tm.page == 1, "both pages in black and white, and back; SELECT goes from one to the other"
               + (f"; NOT: {bad[:3]}" if bad else "")))
     lab.press(fire=True)                # fire tapped on the settings: the title
     tm.page = 0

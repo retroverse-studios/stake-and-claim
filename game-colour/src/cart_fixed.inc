@@ -96,6 +96,123 @@ ColKernel
         ldy hudlow
         jmp .line
 
+; TitleKernel: all 160 lines of the title's two pages. Three dark lines
+; while the two players are put in place; 84 lines of playfield blocks, read
+; as the board's are; five lines of small letters, 14 lines each; and three
+; dark lines. tools/screen.py, title_screen(), is the same list.
+;
+; The small letters are the two players, each shown three times, 8 dots
+; apart, so the six make 48 dots. Each player's byte is changed while the
+; beam is between its copies. With VDELP set, a byte stored for one player
+; shows when the other's is stored, which is what lets four stores, three
+; cycles apart, change six copies in time. The stores end at cycles 45, 48,
+; 51 and 54, and no read crosses a page.
+        MAC TLINE
+        ldy krow                ; 3
+        lda TXT,y               ; 7
+        sta GRP0                ; 10
+        lda TXT+TXT_STEP,y      ; 14
+        sta GRP1                ; 17
+        lda TXT+2*TXT_STEP,y    ; 21
+        sta GRP0                ; 24
+        lda TXT+5*TXT_STEP,y    ; 28
+        sta ktmp                ; 31
+        ldx TXT+4*TXT_STEP,y    ; 35
+        lda TXT+3*TXT_STEP,y    ; 39
+        ldy ktmp                ; 42
+        sta GRP1                ; 45
+        stx GRP0                ; 48
+        sty GRP1                ; 51
+        sta GRP0                ; 54
+        ENDM
+
+        SUBROUTINE
+TitleKernel
+        lda #RAM_DL
+        sta $3E
+        lda #TEXT_X
+        ldx #0
+        jsr PosObject
+        lda #TEXT_X+8
+        ldx #1
+        jsr PosObject
+        sta WSYNC
+        sta HMOVE
+        lda #3                  ; three copies, close; and each player's byte waits for the other's
+        sta NUSIZ0
+        sta NUSIZ1
+        sta VDELP0
+        sta VDELP1
+        lda #$11                ; the blocks: the playfield mirrored
+        sta CTRLPF
+        ldy #0
+        sty krow
+        sty kslot
+.brow   sta WSYNC
+        lda DLCOL,y
+        sta COLUPF
+        lda DL,y
+        sta PF1
+        lda DL+128,y
+        sta PF2
+        ldx DL+384,y
+        lda DL+256,y
+        REPEAT DL_WAIT
+        nop
+        REPEND
+        sta PF2                 ; ends at cycle 48
+        stx PF1
+        iny
+        cpy #NAME_LINES
+        bne .brow
+      IF >.brow != >*
+        ECHO "the title's blocks' loop crosses a page"
+        ERR
+      ENDIF
+.slot   sta WSYNC               ; four dark lines before each line of letters
+        lda #0
+        sta GRP0
+        sta GRP1
+        sta GRP0
+        sta PF1                 ; (the blocks' last line is dark, but for its second half)
+        sta PF2
+        ldx kslot
+        cpx #SLOTS
+        beq .done
+        inc kslot
+        lda TXTCOL,x
+        sta COLUP0
+        sta COLUP1
+        lda #5
+        sta kcnt
+        sta WSYNC
+        sta WSYNC
+        sta WSYNC
+.row    sta WSYNC               ; a row of dots is two lines
+        TLINE
+        sta WSYNC
+        TLINE
+        inc krow                ; 59
+        dec kcnt                ; 64
+        bne .row                ; 67
+        beq .slot               ; 69
+      IF >.row != >*
+        ECHO "the title's letters' loop crosses a page"
+        ERR
+      ENDIF
+.done   sta VDELP0              ; A is 0. As the kit left them:
+        sta VDELP1
+        lda #$10
+        sta CTRLPF
+        lda #CURSOR_COL
+        sta COLUPF
+        lda #CELL_COL
+        sta COLUP0
+        sta COLUP1
+        sta WSYNC
+        sta WSYNC
+        jmp HiEnd               ; in the 160th line: the kit ends it
+
 ; How many TV lines each band is shown for. 0 ends a run.
 BandLines
         BANDLINES

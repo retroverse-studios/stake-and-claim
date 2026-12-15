@@ -44,7 +44,10 @@ run: $(ROM)
 shot: $(ROM)
 	node $(CHECK) $(ROM) --cart 3E --frames 100
 	cp build/$(NAME).png build/title.png
-	$(PY) tools/shot_check.py --title build/title.png
+	$(PY) tools/title_check.py build/title.png
+	node $(CHECK) $(ROM) --cart 3E --frames 150 --tap down@40-44 --tap fire@70-74
+	cp build/$(NAME).png build/settings.png
+	$(PY) tools/title_check.py --settings build/settings.png
 	node $(CHECK) $(ROM) --cart 3E --frames 300 --tap fire@60
 	$(PY) tools/shot_check.py build/$(NAME).png
 

@@ -84,6 +84,13 @@ HC              = HUD + 4*HUD_N
 HD              = HUD + 5*HUD_N
 HE              = HUD + 6*HUD_N
 HF              = HUD + 7*HUD_N
+; The title's small letters, in the same page: six tables, one for each
+; byte the two players show across a line, a byte for each of the 25 rows
+; (five lines of five). Then the five lines' colours. Written through HudWr.
+TXT             = HUD
+TXT_STEP        = 32
+TXTCOL          = HUD + 6*TXT_STEP
+O_TXTCOL        = 6*TXT_STEP
 ; Where each table is from HUD, for HudWr.
 O_CL            = 0
 O_CR            = HUD_N
@@ -133,6 +140,12 @@ pcnt    = pbuf+27               ; (HudClr's, when no square is being drawn)
 TP      = FOOD                  ; the title's: where it has got to in its picture,
 TQ      = GOLD                  ; and the word it is drawing
 RIVAL   = PCNT                  ; bits 0-1: the rival last chosen, kept while player 2 is a person. Bit 7: no sound
+
+; The title's display routine's own, while it draws.
+krow    = pbuf+0                ; the row of small letters being shown, 0 to 24
+kcnt    = pbuf+1                ; rows of this line still to show
+kslot   = pbuf+2                ; the next line
+ktmp    = pbuf+3
 
 ; Scratch, laid over pbuf. Nothing here lasts from one frame to the next.
 NB0     = pbuf+0                ; the squares north, east, south and west of one, from Nbrs.

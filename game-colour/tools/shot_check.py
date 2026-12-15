@@ -1,7 +1,6 @@
 """Compare a screenshot from the atari-2600 checker with the model.
 
     python3 tools/shot_check.py build/stakecolour.png
-    python3 tools/shot_check.py --title build/title.png
 
 The screenshot is 160 colour clocks by 212 lines, drawn 4 by 2: the opening
 position, a few seconds after fire on the title screen. The picture is the
@@ -14,7 +13,7 @@ import sys
 from PIL import Image
 import screen as S
 
-title = "--title" in sys.argv
+title = False                           # (the title's pages have a check of their own, title_check.py)
 name = [a for a in sys.argv[1:] if not a.startswith("--")][0]
 im = Image.open(name).convert("RGB")
 sx, sy = im.width // 160, im.height // 212
