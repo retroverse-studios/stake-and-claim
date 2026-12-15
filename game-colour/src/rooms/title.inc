@@ -27,14 +27,15 @@
 ;   Q+3    the page: 0 the title, 1 the settings
 ;   MSEL   the chosen line
 ;   DP     pieces of the blocks drawn so far: 16 is all
-;   HDIRT  lines of small letters to write: bits 0-4
-;   CROW   colours to set: bits 0-3 the rows of blocks, bit 4 the letters
+;   HDIRT  lines of small letters to write: bits 0-4; bit 5 the picture
+;   Q+1    pieces of the picture drawn so far: 4 is all
+;   CROW   colours to set: bits 0-3 the rows of blocks, bit 4 the letters, bit 5 the picture
 ;   ACT    which picture and word shows
 ;   BLINK  counts frames, for the pictures and to shake the computer's dice
 
 T_PIECE_TICKS   = 24            ; one playfield byte of a row of blocks
 T_SLOT_TICKS    = 34            ; a line of small letters
-T_COL_TICKS     = 20            ; a row's colours, or the letters'
+T_COL_TICKS     = 28            ; a row's colours, or the letters'
 T_PIECES        = 16
 
         SUBROUTINE
@@ -66,7 +67,8 @@ TitleInit
 TitleFresh
         lda #0
         sta DP
-        lda #$1F
+        sta Q+1
+        lda #$3F
         sta HDIRT
         sta CROW
         jsr DlColClr
@@ -95,11 +97,15 @@ TitleWork
         bcc .out
         lda HDIRT
         jsr TitleLow
+        cpx #5
+        beq .pic
         stx HT2
         lda BitOf,x
         eor HDIRT
         sta HDIRT
         FARW WordsSlot
+        jmp .draw
+.pic    jsr TitlePic            ; and the picture, a playfield byte a unit
         jmp .draw
 .col    lda CROW                ; and then the colours
         beq .out
@@ -138,8 +144,10 @@ TitleInput
         bcc .item
         ldx #0
 .item   stx ACT
+        lda #0
+        sta Q+1
         lda HDIRT
-        ora #$10
+        ora #$30
         sta HDIRT
 .same   lda SND                 ; a sound ends
         beq .quiet
@@ -369,7 +377,7 @@ TitleTick
 
 ; TitleShades: set every colour again, from the first.
 TitleShades
-        lda #$1F
+        lda #$3F
         sta CROW
         rts
 
@@ -418,6 +426,53 @@ TitlePiece
         inc DP
         jmp PutSq
 
+; TitlePic: the next of the four playfield bytes of the picture that shows
+; on the title with its word: one of the game's, in the game's blocks, in the
+; middle of the screen. Each of its five rows is two lines. Only the two
+; middle bytes have any of it.
+        SUBROUTINE
+TitlePic
+        ldx Q+1
+        stx preg
+        lda #NAME_LINES
+        sta prow
+        lda #0
+        sta pkeep
+        ldy #20
+.z      sta pbuf,y
+        dey
+        bpl .z
+        dex
+        cpx #2
+        bcs .put
+        lda ACT                 ; ten bytes a picture: five for each
+        asl
+        sta TMP
+        asl
+        asl
+        adc TMP
+        cpx #1
+        bcc .i
+        adc #4
+.i      tax
+        ldy #PIC_TOP
+.r      lda TickPic,x
+        sta pbuf,y
+        sta pbuf+1,y
+        inx
+        iny
+        iny
+        cpy #PIC_TOP+10
+        bne .r
+.put    inc Q+1
+        lda Q+1
+        cmp #4
+        bcc .go
+        lda HDIRT
+        and #$DF
+        sta HDIRT
+.go     jmp PutSq
+
 ; TitleBase: GC = where the colours start in TCols: 8 for colour, 0 for
 ; black and white.
 TitleBase
@@ -437,7 +492,15 @@ TitleColour
         sta CROW
         cpx #4
         beq .slots
-        stx TMP
+        bcc .rows
+        jsr TitleGold           ; the picture's lines
+        ldy #20
+.g      sta pbuf,y
+        dey
+        bpl .g
+        ldy #NAME_LINES+20
+        jmp ColPut
+.rows   stx TMP
         lda Q+3                 ; the settings' lines come after the title's four rows
         asl
         asl
@@ -448,10 +511,25 @@ TitleColour
         ldy #20
 .cl     stx TMPX
         lda TitleLine,x
+        sta pbuf+22
+        and #$07
         ora GC
         tax
         lda TCols,x
-        sta pbuf,y
+        ldx GC                  ; in colour, a line of the name has a brightness of its own
+        beq .flat
+        ldx pbuf+22
+        cpx #$10
+        bcc .flat
+        and #$F0
+        sta pbuf+22+1
+        txa
+        lsr
+        lsr
+        lsr
+        lsr
+        ora pbuf+22+1
+.flat   sta pbuf,y
         ldx TMPX
         dex
         dey

@@ -377,6 +377,14 @@ def main():
         got, want = list(ram[0x200:0x200 + S.NAME_LINES]), S.title_colours(tm)
         if got != want:
             bad.append("the blocks' colours, lines %s" % [y for y in range(S.NAME_LINES) if got[y] != want[y]][:4])
+        if tm.page == 0:                # the picture, under the name's lines
+            want = S.blocks_dl(S.ticker_picture(tm.item))
+            at = S.NAME_LINES
+            for k in range(4):
+                if list(ram[k * 128 + at:k * 128 + at + S.PIC_LINES]) != want[k]:
+                    bad.append("the picture's table %d" % k)
+            if set(ram[0x200 + at:0x200 + at + S.PIC_LINES]) != {S.colour("g", tm.bw)}:
+                bad.append("the picture's colour")
         got, want = list(ram[HUD_AT:HUD_AT + 256]), S.title_text_ram(tm)
         used = [k * 32 + i for k in range(6) for i in range(25)] + [192 + n for n in range(S.SLOTS)]
         bad += ["letters' byte %d ($%02X, not $%02X)" % (i, got[i], want[i]) for i in used if got[i] != want[i]][:3]

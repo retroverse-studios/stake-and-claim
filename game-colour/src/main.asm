@@ -146,6 +146,7 @@ krow    = pbuf+0                ; the row of small letters being shown, 0 to 24
 kcnt    = pbuf+1                ; rows of this line still to show
 kslot   = pbuf+2                ; the next line
 ktmp    = pbuf+3
+kend    = pbuf+4                ; the line the blocks stop before
 
 ; Scratch, laid over pbuf. Nothing here lasts from one frame to the next.
 NB0     = pbuf+0                ; the squares north, east, south and west of one, from Nbrs.

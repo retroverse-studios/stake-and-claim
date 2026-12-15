@@ -112,6 +112,14 @@ The new build is in `game-colour/`. It uses the first build's rules, rival and l
 
 The look test also changed the design: squares went from 12 dots by 12 to 12 by 10, so the board leaves room for the text.
 
+### Why not fine detail and colour together?
+
+When the title's small words turned out so fine, I asked why the whole board could not be drawn the same way, with sprites and no blocks. The answer, as it was explained to me, is that the first build already does that, and it is the reason that build has one colour.
+
+The 2600 has two sprites, each 8 dots wide. Showing each one three times, and changing its picture between the copies, gives 48 dots: under a third of the screen's width. The shared display routine reaches 96 dots by drawing half the columns on one line and the other half on the next, which is why the first build's board is striped. The processor has 76 steps for each line of the picture and feeding the sprites takes most of them, so there is little time left to change colours. A sprite is also one colour across a line, so a red square beside a blue one cannot both be right.
+
+The playfield is the opposite trade. It is 40 wide blocks across the whole screen, cheap to draw, with time left over to change colour. So the choice was fine pictures in one colour or chunky pictures in colour. The title's small letters can be fine because they sit in the middle 48 dots and each line of them is one colour.
+
 ## The cartridge, held to the Python version
 
 The cartridge build has every rule written twice: once in assembly and once in Python. A test plays whole games on the cartridge, in an emulator with no window, and after every move compares the board, the stores and the menus with the Python version. Each frame must also be exactly 262 television lines, or a real set would roll.
@@ -172,6 +180,6 @@ New entries go here, newest last. Each says what changed and why.
 | 15 Dec 2026 | A title screen for the colour build: the name in big blocks, and the rival and the land chosen in the bars under it |
 | 15 Dec 2026 | I asked for words on the title: a picture and its word in turn, the players and the rival in words, the 32 lands given names after what they are made of, and one choice to a line, chosen with up and down |
 | 15 Dec 2026 | I asked for a settings page: people for the players, EASY, NORMAL and HARD for the rival, the fog and the sound on or off. The title keeps the name, START, SETTINGS and the pictures with their words |
-| 15 Dec 2026 | The title felt different from Last Spur's. Its small words became fine sprite letters, drawn the way Last Spur draws its own; the name stays in blocks |
+| 15 Dec 2026 | The title felt different from Last Spur's. Its small words became fine sprite letters, drawn the way Last Spur draws its own; the name stays in blocks, and so does the picture that shows with its word, as the game draws it |
 
 The people who worked out how to make this console do these things are the experts here. I am a long-time watcher who makes things with AI. More of that work is at [2600.retroverse.studio](https://2600.retroverse.studio/), and the method is the subject of the book [*Design the Game, Direct the AI*](https://michael-borck.github.io/design-the-game-direct-ai/).

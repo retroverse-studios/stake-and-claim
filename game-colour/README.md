@@ -34,7 +34,7 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 
 Both pages have a display routine of their own. The name and the settings' heading are playfield blocks, as the board is. The lines under them are small letters drawn with the two player sprites, each shown three times: 48 fine dots in the middle of the screen, the way Last Spur draws its small words. Each line is centred.
 
-**The title.** The name in big blocks, then START and SETTINGS, and at the bottom one of the game's pictures with its word beside it, a new one every two seconds: HOME, EXPLORE, CLAIM, FARM, MINE, FORT, ATTACK, END TURN.
+**The title.** The name in big blocks, each word shaded from light at the top to dark at the bottom (flat greys in black and white), then START and SETTINGS, and at the bottom one of the game's pictures, in the same blocks the game draws it in, with its word under it in small letters, a new one every two seconds: HOME, EXPLORE, CLAIM, FARM, MINE, FORT, ATTACK, END TURN.
 
 | Control | What it does |
 | --- | --- |
@@ -133,7 +133,7 @@ When the game is over the fog lifts, the turns bar takes the winner's colour (wh
 
 `make shot` runs the opening in a second emulator and compares its picture with the model, block by block.
 
-On 2026-12-15 both passed. The test: 42 checks, 45,951 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, and black and white. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 303 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 200 times. The games ended in all three ways. The screenshots, of the title, the settings and the opening: no line differs from the model in any of them, dot for dot on the title's two pages, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
+On 2026-12-15 both passed. The test: 42 checks, 45,692 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, and black and white. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 306 moves, each the Python player's, and took 0.7 to 2.2 seconds a turn. The screen's bytes were compared 200 times. The games ended in all three ways. The screenshots, of the title, the settings and the opening: no line differs from the model in any of them, dot for dot on the title's two pages, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
 
 Not checked by a program: the black and white and filled pictures as a TV shows them (their bytes are checked), and the sounds.
 

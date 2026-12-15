@@ -5,7 +5,7 @@
 
 The screenshot is 160 colour clocks by 212 lines, drawn 4 by 2. Every
 colour clock of the model's 157 lines must be lit or dark as the model
-says, and each colour of the model's must be one colour on the screen,
+says, and each colour of the model's (and each shade of the name's) must be one colour on the screen,
 different from the others.
 """
 import sys
@@ -22,6 +22,7 @@ want = S.title_screen(t)
 first = next(i for i, line in enumerate(want) if line.strip())
 top = next(y for y in range(212) if any(lit[y])) - first
 bad, seen = 0, {}
+shade = [""] * S.T_TOP + ["%X" % s if s else "" for s in S.title_line_shades(t.page)] + [""] * len(want)
 for i, line in enumerate(want):
     got = "".join("#" if b else " " for b in lit[top + i])
     if got != "".join("#" if c != " " else " " for c in line):
@@ -30,7 +31,8 @@ for i, line in enumerate(want):
             print("line %3d\n  got  %s\n  want %s" % (i, got.replace(" ", "."), line.replace(" ", ".")))
     for x, c in enumerate(line):
         if c != " " and lit[top + i][x]:
-            seen.setdefault(c, set()).add(px[top + i][x])
+            v = S.COLOURS[c] & 0xF0 | int(shade[i], 16) if shade[i] else S.COLOURS[c]
+            seen.setdefault("$%02X" % v, set()).add(px[top + i][x])
 rest = sum(any(row) for row in lit[top + len(want):])
 print("%s: the picture starts at line %d; %d of %d lines differ from the model; %d lit lines after it"
       % ("the settings" if t.page else "the title", top, bad, len(want), rest))

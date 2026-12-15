@@ -99,7 +99,8 @@ ColKernel
 ; TitleKernel: all 160 lines of the title's two pages. Three dark lines
 ; while the two players are put in place; 84 lines of playfield blocks, read
 ; as the board's are; five lines of small letters, 14 lines each; and three
-; dark lines. tools/screen.py, title_screen(), is the same list.
+; dark lines. On the title the fourth line of letters is a picture in blocks
+; instead. tools/screen.py, title_screen(), is the same list.
 ;
 ; The small letters are the two players, each shown three times, 8 dots
 ; apart, so the six make 48 dots. Each player's byte is changed while the
@@ -148,6 +149,8 @@ TitleKernel
         ldy #0
         sty krow
         sty kslot
+        lda #NAME_LINES
+        sta kend
 .brow   sta WSYNC
         lda DLCOL,y
         sta COLUPF
@@ -163,7 +166,7 @@ TitleKernel
         sta PF2                 ; ends at cycle 48
         stx PF1
         iny
-        cpy #NAME_LINES
+        cpy kend
         bne .brow
       IF >.brow != >*
         ECHO "the title's blocks' loop crosses a page"
@@ -178,9 +181,20 @@ TitleKernel
         sta PF2
         ldx kslot
         cpx #SLOTS
-        beq .done
-        inc kslot
-        lda TXTCOL,x
+        bne .more
+        jmp .done
+.more   inc kslot
+        cpx #3                  ; the title's fourth line is a picture in blocks: 13 lines more
+        bne .text               ; of them, and this line makes its 14
+        lda Q+3
+        bne .text
+        lda #4*5
+        sta krow
+        ldy #NAME_LINES
+        lda #NAME_LINES+PIC_LINES
+        sta kend
+        jmp .brow
+.text   lda TXTCOL,x
         sta COLUP0
         sta COLUP1
         lda #5
@@ -195,7 +209,7 @@ TitleKernel
         inc krow                ; 59
         dec kcnt                ; 64
         bne .row                ; 67
-        beq .slot               ; 69
+        jmp .slot               ; 70
       IF >.row != >*
         ECHO "the title's letters' loop crosses a page"
         ERR
