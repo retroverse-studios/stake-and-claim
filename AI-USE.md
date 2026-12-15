@@ -18,6 +18,8 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 - **Sound.** Chose the numbers of the two sounds: a tap, and a buzz when the rival takes a square.
 - **The tabletop set.** Wrote the program ([`tabletop/make.py`](tabletop/make.py)) that draws the board-game version from the game's own tables: the 3D files of the five pieces, a land tile and the board, the printable board, lands and counters, and the rule book, whose text the models also wrote.
 
+- **The printed extras.** Wrote the program ([`extras/make.py`](extras/make.py)) that draws the manual, the quick reference card, the atlas of the 32 lands, the cartridge label and the box front, and wrote their text. The label and box front use the painting. The models also devised the solo rival of the tabletop set, a rule one person follows with a die, and the program that tried it ([`tabletop/solo.py`](tabletop/solo.py)).
+
 - **Site.** Built the web page in [`site/`](site/), and set up its browser player from the one this studio's other games use.
 - **Manual.** None yet.
 
@@ -41,6 +43,8 @@ The image model and the programs that run it, which other people made. The lab k
 - The game is run in a cycle-exact model of the 6507 with a script at the joystick, beside the same rules in Python. Whole games are played, with two people and against the computer at each level. After every move the cartridge must agree with the model on the board, both stores, the turn and the menu. Every move the computer makes must be the move its Python copy makes with the same dice. All 32 lands must be laid out as the model draws them. The title screen's picture and choices, the score bar, and the line that says what the computer did are checked against the model too. Every frame must be 262 TV lines, and no read or write may stray. A fort laid out by hand must keep the square beside it from being taken. There are 42 checks.
 - The colour build is held to the same model in the same way, and after each move in some of its games the bytes its picture is drawn from are compared with a Python model of the screen. Its opening picture is also compared with that model in a second emulator, which found a fault in how the build wrote to the cartridge's memory that the first emulator cannot show.
 - The tabletop set's 3D files are checked by the program that makes them: each must be a closed surface, the right way out. Its prices are read from the model's rules. Pictures of the 3D files and of the PDF pages were looked at by the model that made them. How the pieces fit off a printer is not yet known.
+- The printed extras take their pictures, lands and prices from the game's tables, and the prices on the manual's three example boards are worked out by the model's own rules. Pictures of every page were looked at by the model that made them. The label's sizes are those homebrew makers give for a standard cartridge shell; the sheet has not been tried on a shell.
+- The solo rival was played by a program against four of the model's players on all 32 lands, 320 games for each pairing at each of three levels. The solo sheet prints the results.
 - Each look test has a test of its own that compares its picture with a model.
 - The web page was opened in Chrome with no window by a script ([`tools/check_page.py`](tools/check_page.py)), which switched the game on and saved a picture. The picture showed the colour build's title screen running in the page. Nothing was pressed in that check.
 

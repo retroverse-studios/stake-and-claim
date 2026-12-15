@@ -18,6 +18,7 @@ For paper or card (A4):
     board.pdf     an empty board, for the land tiles or a pencil
     lands.pdf     the 32 lands, a board each
     pieces.pdf    counters for both players, and a store and turn sheet
+    solo.pdf      a rival for one person to run with a die (tabletop/solo.py)
     rules.pdf     the rule book
 
 Needs fpdf2 and, for --check, matplotlib and pdftoppm.
@@ -31,6 +32,7 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 TOP = os.path.dirname(HERE)
 for d in ("game-colour/tools", "game/tools", "model"):
     sys.path.insert(0, os.path.join(TOP, d))
+sys.path.insert(0, HERE)
 import screen as S          # noqa: E402
 import gen                  # noqa: E402
 import game as M            # noqa: E402
@@ -164,19 +166,22 @@ SQ = 30.0               # a square on paper, in millimetres
 
 
 class Doc(FPDF):
-    def __init__(self, orientation="P"):
-        super().__init__(orientation=orientation, unit="mm", format="A4")
+    foot = ("Stake & Claim, the tabletop set. stake-and-claim.retroverse.studio. "
+            "Made with the help of generative AI models. CC BY-NC-SA 4.0.")
+
+    def __init__(self, orientation="P", format="A4", margin=18, title="Stake & Claim: the tabletop set"):
+        super().__init__(orientation=orientation, unit="mm", format=format)
         self.set_auto_page_break(True, 16)
-        self.set_margins(18, 16, 18)
-        self.set_title("Stake & Claim: the tabletop set")
+        self.set_margins(margin, 16 if margin > 14 else 12, margin)
+        self.set_title(title)
         self.set_author("RetroVerse Studios")
 
     def footer(self):
         self.set_y(-11)
         self.set_font("Helvetica", "", 7.5)
         self.set_text_color(*PALE)
-        self.cell(0, 4, "Stake & Claim, the tabletop set. stake-and-claim.retroverse.studio. "
-                        "Made with the help of generative AI models. CC BY-NC-SA 4.0.", align="C")
+        if self.foot:
+            self.cell(0, 4, self.foot, align="C")
 
     def blocks(self, rows, x, y, size, ink):
         """A picture in blocks: rows of # and ., its top left at x, y."""
@@ -222,7 +227,7 @@ class Doc(FPDF):
         self.set_fill_color(255, 255, 255)
         self.set_text_color(*INK)
         with super().table(col_widths=widths, line_height=5.2, text_align="LEFT", first_row_as_headings=head,
-                           borders_layout="HORIZONTAL_LINES", padding=1, cell_fill_mode="NONE",
+                           borders_layout="HORIZONTAL_LINES", padding=1, cell_fill_mode="NONE", align="LEFT",
                            headings_style=FontFace(emphasis="BOLD", fill_color=(255, 255, 255))) as t:
             self.set_font("Helvetica", "", 10)
             for r in rows:
@@ -490,6 +495,44 @@ def rules_pdf():
     doc.output(os.path.join(OUT, "rules.pdf"))
 
 
+def solo_pdf():
+    """The solo sheet: a rival one person runs with a die. Its rule and its
+    trial are tabletop/solo.py."""
+    import solo
+    doc = Doc("P")
+    doc.add_page()
+    doc.set_font("Helvetica", "B", 15)
+    doc.set_text_color(*INK)
+    doc.cell(0, 8, "Stake & Claim on a table, for one", new_x="LMARGIN", new_y="NEXT")
+    doc.ln(1)
+    doc.para("With nobody to play against, you can run the rival yourself with one die. You are red and play by "
+             "the rule book. Blue follows the rule below and makes no choices of its own. It pays the same prices "
+             "you do, with the same rules about forts and about not taking a square straight back.")
+    doc.head("Blue's turn")
+    doc.para("First blue's food and gold come in, as yours do. Then:")
+    doc.steps(solo.RULE)
+    doc.head("Three levels")
+    doc.para("Blue plays a simple game, so a harder rival is one with more coming in.")
+    doc.table([("Level", "Each turn, on top of what comes in, blue gets")] +
+              [(name.capitalize(), "nothing more" if more == 0 else "%d food and %d gold more" % (more, more))
+               for name, more in solo.LEVELS], (40, 120))
+    doc.head("How strong it is")
+    won = solo.trial()
+    doc.para("This rule was tried by a program before anyone printed it: %d games at each level against each of "
+             "four computer players as red, on all 32 lands. The table is the share of those games blue won. "
+             "The careless player makes any move at random. The other three are the players behind the "
+             "cartridge's rival at its easy, normal and hard levels, which play a careful game. So blue beats a "
+             "beginner at any level, and at hard it wins about half its games against the cartridge's normal player."
+             % (10 * len(solo.gen.LANDS)))
+    doc.table([("Blue's level", "Careless", "Easy player", "Normal player", "Hard player")] +
+              [(name.capitalize(),) + tuple("%d%%" % won[name][k] for k in ("careless", "plain", "shrewd", "sharp"))
+               for name, _ in solo.LEVELS], (40, 30, 30, 32, 30))
+    doc.para("That trial is a program's: tabletop/solo.py at github.com/retroverse-studios/stake-and-claim. "
+             "If the rule is unclear or plays badly at your table, please open an issue there.")
+    doc.output(os.path.join(OUT, "solo.pdf"))
+    return won
+
+
 # ---- pictures to look at ----
 
 def look(made):
@@ -526,7 +569,7 @@ def look(made):
     fig.savefig(os.path.join(TOP, "site", "assets", "tabletop-pieces.png"), dpi=96, facecolor="black")
     subprocess.run(["pdftoppm", "-r", "45", "-png", "-f", "16", "-l", "16", "-singlefile",
                     os.path.join(OUT, "lands.pdf"), os.path.join(TOP, "site", "assets", "tabletop-land")], check=True)
-    for pdf in ("rules", "pieces", "lands", "board"):
+    for pdf in ("rules", "pieces", "lands", "board", "solo"):
         subprocess.run(["pdftoppm", "-r", "50", "-png", "-l", "3", os.path.join(OUT, pdf + ".pdf"),
                         os.path.join(build, pdf)], check=True)
 
@@ -538,6 +581,7 @@ def main():
     lands_pdf()
     pieces_pdf()
     rules_pdf()
+    solo_pdf()
     names = sorted(n for n in os.listdir(OUT) if n.endswith((".stl", ".pdf")) and not n.startswith("."))
     with zipfile.ZipFile(os.path.join(OUT, "stake-and-claim-tabletop.zip"), "w", zipfile.ZIP_DEFLATED) as z:
         for n in names:

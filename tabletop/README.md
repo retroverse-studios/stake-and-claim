@@ -10,6 +10,7 @@ Download it from [the page](https://stake-and-claim.retroverse.studio/#table), o
 | `lands.pdf` | The 32 lands, one A4 page each. A page is a board with the land on it |
 | `board.pdf` | An empty board, for land tiles or a pencil |
 | `pieces.pdf` | Counters for red and for blue, and a sheet for the stores and the turns with the prices on it |
+| `solo.pdf` | Playing alone: a rival you run with one die, at three levels, and how it did in a trial |
 | `home.stl` `claim.stl` `farm.stl` `mine.stl` `fort.stl` | The five pieces. 20 mm wide, 24 mm tall (the claim 20), 8 mm thick |
 | `tile.stl` | A land tile, 23.5 mm square and 2 mm thick |
 | `board.stl`, `board-half.stl` | The board, a tray of 24 mm squares: whole, 210 by 158 mm, or half, 106 by 158 mm, to print twice |
@@ -23,6 +24,10 @@ Download it from [the page](https://stake-and-claim.retroverse.studio/#table), o
 - **The prices** in the rule book and on the sheet are read from the model's rules, [`../model/game.py`](../model/game.py), so they cannot drift from the game.
 
 `python3 tabletop/make.py --check` also saves pictures of the 3D files and of the PDF pages in `tabletop/build/`, and the two pictures the web page shows. It needs `fpdf2`, `matplotlib` and `pdftoppm`.
+
+## Playing alone
+
+[`solo.py`](solo.py) holds the solo rival twice: as the sentences a person follows, and as the same rule for the computer. `python3 tabletop/solo.py` plays it as blue against four of the model's players as red, 10 games on each of the 32 lands at each of three levels, and prints the share it wins. The sheet prints those figures. At its hard level it wins about half its games against the player behind the cartridge's normal rival.
 
 ## What has been checked
 
