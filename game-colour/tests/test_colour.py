@@ -55,6 +55,19 @@ class Table:
         self.blocks = 0         # most squares of the computer's shown as blocks at once
         self.stale = False
         self.v = S.View(2)
+        self.cards = 0          # pages of the report card compared
+        self.tips = set()
+        self.tunes = set()
+        self.notes = []         # the notes of the tune at the end of a game
+        frame = self.lab.run.frame
+
+        def listen(**kw):
+            lines = frame(**kw)
+            tia = self.lab.m.tia
+            if tia[0x15] == 12 and tia[0x19] and self.notes[-1:] != [tia[0x17]]:
+                self.notes.append(tia[0x17])
+            return lines
+        self.lab.run.frame = listen
         self.new()
 
     def new(self, level=None):
@@ -301,6 +314,48 @@ class Table:
             self.same_screen("after the computer's move")
         return not self.wrong
 
+    def card(self):
+        """The game is over. The counts are the model's; the tune is the
+        winner's or the loser's; fire shows the report card, and each of its
+        four pages is the model's, byte for byte; fire goes to the title."""
+        g, lab = self.g, self.lab
+        got = list(lab.m.e3ram[RAM_BOARD][64:80])
+        want = [g.stats[p][k] for p in (1, 2) for k in M.STATS]
+        if got != want:
+            self.say("the report card's counts are %s, not %s" % (got, want))
+        lab.frames(60)
+        tune = [19] if g.winner == 0 else [19, 15, 11, 9] if g.winner == 1 or not self.level else [15, 17, 19]
+        if self.notes != tune:
+            self.say("the tune at the end was %s, not %s" % (self.notes, tune))
+        self.tunes.add(tuple(tune))
+        lab.press(fire=True)
+        ram = lab.m.e3ram[RAM_DL]
+        used = [k * 32 + i for k in range(6) for i in range(25)] + [192 + n for n in range(S.SLOTS)]
+        for n in (0, 1, 2, 3, 0):
+            for _ in range(300):
+                if self.z("HDIRT") == 0 and self.z("CROW") == 0 and self.z("DP") == 16:
+                    break
+                lab.frame()
+            else:
+                self.say("the report card never settled")
+                return
+            p, half = 1 + n // 2, n % 2
+            want = S.title_text_ram(S.Title(page=2, card=(g, p, half)))
+            got = list(ram[HUD_AT:HUD_AT + 256])
+            bad = [i for i in used if got[i] != want[i]]
+            if (self.z("room"), self.z("Q", 3), self.z("MSEL")) != (0, 2, n) or bad:
+                self.say("the report card, page %d: room %d, page %d, MSEL %d; bytes %s differ; it should say %s"
+                         % (n, self.z("room"), self.z("Q", 3), self.z("MSEL"), bad[:4], S.card_lines(g, p, half)))
+                return
+            self.cards += 1
+            self.tips.add(S.card_lines(g, p, 0)[4].strip())
+            lab.press("DRUL"[n % 4])
+        lab.frames(3)
+        self.tap()
+        lab.frames(3)
+        if (self.z("room"), self.z("Q", 3)) != (0, 0):
+            self.say("fire on the report card did not go to the title")
+
     def sweep(self):
         """The menu on every square."""
         for i in range(48):
@@ -334,6 +389,7 @@ class Table:
         self.lands.append(self.land)
         self.start(level, self.land, fog_off)
         self.new(level)
+        self.notes = []
         if fog_off:                 # both sides have seen the whole land
             for p in (1, 2):
                 for row in self.g.seen[p]:
@@ -670,9 +726,14 @@ def main():
               f"it ended in turn {first.turn}, {first.how}: the numbers are each side's squares, "
               f"{first.count(1)} and {first.count(2)}, in their colours, and the fog is lifted"))
     held = t.cart_board()
-    t.tap()
     lab.press("R")
-    r.append((t.cart_board() == held and t.z("MODE") == 3, "when the game is over the stick and button do nothing"))
+    r.append((t.cart_board() == held and t.z("MODE") == 3, "when the game is over the stick does nothing"))
+    t.card()
+    r.append((not t.wrong and t.cards == 5,
+              "the counts kept through the game are the model's; the winner's tune played; fire showed the report card, "
+              "and the stick turned its four pages, each byte the model's: " + " / ".join(
+                  " | ".join(x.strip() for x in S.card_lines(first, p, h)) for p in (1, 2) for h in (0, 1))
+              + "; fire went to the title" + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
 
     ends = {first.how}
     pairs = [("rusher", "plain", 2), ("turtle", "turtle", 3), ("waller", "raider", 5)]
@@ -683,6 +744,7 @@ def main():
             break
         before = t.moves
         g = t.game(one, two, seed, sweep_every=6 if "waller" in (one, two) else 20)
+        t.card()
         ends.add(g.how)
         who = "a draw" if g.winner == 0 else "player %d wins" % g.winner
         r.append((not t.wrong, f"{one} against {two}: {t.moves - before} moves, turn {g.turn}, {g.how}, {who}"
@@ -700,6 +762,7 @@ def main():
             break
         before = t.moves
         g = t.game(one, None, seed, look=look, walk=look, sweep_every=20, level=level, fog_off=fog_off)
+        t.card()
         ends.add(g.how)
         who = "a draw" if g.winner == 0 else "the computer wins" if g.winner == 2 else "player 1 wins"
         r.append((not t.wrong, f"the model's {one} against the cartridge's {names[level]} rival: {t.moves - before} moves "
@@ -714,6 +777,8 @@ def main():
                   f"{t.flashes} of its moves flashed their square for {S.FLASH_RIVAL} frames; those player 1 could not see, "
                   "other than a square changing hands, did not"))
         r.append((t.blocks > 0, f"squares of the computer's that player 1 had not seen showed as blocks, up to {t.blocks} at once"))
+    r.append((not t.wrong and t.cards >= 10, f"after every game the report card's counts, tune and pages were the model's: {t.cards} "
+              f"pages; the tips it gave: {', '.join(sorted(t.tips))}; {len(t.tunes)} tunes"))
     r.append((t.looks > 50, f"the screen's bytes were compared with the model's {t.looks} times"))
     r.append(({"home taken", "squares counted"} <= ends or quick, f"the games ended in these ways: {', '.join(sorted(ends))}"))
     kept = t.z("SET")

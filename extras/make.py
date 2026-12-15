@@ -147,6 +147,9 @@ def strategy_examples(doc):
 
 # ---- the manual ----
 
+TIPS = [('NEVER IDLE', 'You ended 3 or more turns with nothing done, though your store could pay for a claim or a farm'), ('LOOK AROUND', 'You skipped 5 or more looks, and more than you took'), ('BUILD FORTS', 'You lost 3 or more squares over the number you took'), ('FARM PLAINS', '3 or more of your farms are off the plain'), ('MINE HILLS', '3 or more of your mines are off the hill'), ('SPEND GOLD', '20 or more gold was left in your store'), ('MORE MINES', '40 or more food was left. Food only pays for claims, so that much means too many farms'), ('WELL PLAYED, or TRY AGAIN', 'None of those')]
+
+
 def manual_pdf():
     doc = T.Doc("P", "A5", margin=12, title="Stake & Claim: the manual")
     doc.foot = FOOT
@@ -284,6 +287,29 @@ def manual_pdf():
     doc.head("Why a line is stronger")
     doc.para("Red wants the marked blue square. Red holds two squares, so nothing is added for its size.")
     strategy_examples(doc)
+
+    need(95)
+    doc.head("When the game is over")
+    doc.para("A short tune plays: rising if you won, falling if the computer did. The fog lifts and the board "
+             "stays to look at. Press fire for your report card. Push the stick for its second page, and again "
+             "for the rival's two. Fire or SELECT goes to the title.")
+    y = doc.get_y() + 1
+    doc.image(os.path.join(ASSETS, "card.png"), 12, y, W)
+    doc.set_y(y + W * 424 / 1296 + 1)
+    doc.set_font("Helvetica", "", 7.5)
+    doc.multi_cell(W, 3.6, "The card of a game in which red ended nearly every turn with nothing done.", align="L")
+    doc.ln(1)
+    doc.table([("Line", "What it counts"),
+               ("LOOKED 0/21", "Turns with a look round, of the turns that still had something to find"),
+               ("IDLE", "Turns you ended with nothing done, when your store could pay for a claim or a farm"),
+               ("RICH 0/0", "Farms on plain and mines on hill, of all the farms and mines you built"),
+               ("SQUARES", "The squares you held at the end"),
+               ("LOST", "Squares the other realm took from you"),
+               ("FOOD 43 +2", "Food left in store, and what came in each turn at the end. GOLD is the same")],
+              (30, W - 30))
+    need(70)
+    doc.para("The yellow line on the first page is one thing to try next time: the first of these that fits.")
+    doc.table([("It says", "When")] + TIPS, (40, W - 40))
 
     need(60)
     doc.head("The rival")

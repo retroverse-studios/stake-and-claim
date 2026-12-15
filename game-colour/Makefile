@@ -1,7 +1,7 @@
 # Stake & Claim, the game on the colour screen.
 # `make` builds it, `make test` checks it in the kit's cycle-exact
-# 6507, `make run` plays it in Stella, `make shot` saves a screenshot and
-# compares it with the model.
+# 6507, `make run` plays it in Stella, `make shot` saves screenshots and
+# compares them with the model (and saves the report card's, to look at).
 
 NAME     := stakecolour
 KIT      := ../kit
@@ -50,5 +50,6 @@ shot: $(ROM)
 	$(PY) tools/title_check.py --settings build/settings.png
 	node $(CHECK) $(ROM) --cart 3E --frames 300 --tap fire@60
 	$(PY) tools/shot_check.py build/$(NAME).png
+	$(PY) tools/card_shot.py $(ROM) build/card.png
 
 .PHONY: all test run shot

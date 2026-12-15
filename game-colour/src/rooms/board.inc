@@ -94,7 +94,13 @@ BoardInit
         jsr BoardWr
         inx                     ; and nobody has explored this turn
         inx
-        jmp BoardWr
+        jsr BoardWr
+        ldx #V_ST+15            ; and the report card's counts start at 0
+.st     jsr BoardWr
+        dex
+        cpx #V_ST
+        bcs .st
+        rts
 
 ; BoardAll: draw the whole board again, and the bars, and ask what can be
 ; done where the cursor is.
@@ -227,8 +233,11 @@ BoardWork
         cmp #$FF                ; starts to think again, the cursor may have moved: draw
         beq .all
         rts
-.did
-        lda MSEL                ; it has moved
+.did    ldx #V_BSQ              ; it has moved
+        jsr BoardRd
+        tax
+        jsr BoardStat
+        lda MSEL
         cmp #6
         beq .all                ; by ending its turn
         ldx #V_NOTE             ; the square flashes if player 1 can see it, or it changed hands
@@ -359,21 +368,40 @@ BoardInput
         rts
 .noreset
         lda MODE
-        beq .browse
-        cmp #3
-        beq .done               ; the game is over
-        cmp #6
+        bne .busy
+        jmp .browse
+.busy   cmp #3
+        bne .going
+        jmp BoardOver           ; the game is over
+.going  cmp #6
         beq .done               ; the computer is thinking
         cmp #2
         bne .count
-        FAR RulesNext           ; the other player's turn
+        ldx #V_XPL              ; the turn is over. First it is counted for the report card,
+        jsr BoardRd
+        cmp #2
+        bcs .next
+        jmp BoardTurnStat
+.next   FAR RulesNext           ; and a frame later it is the other player's
         jmp BoardAll
 .count  cmp #4
         bne .count2
         FAR RulesCount1
-        rts
+        ldx #V_INC              ; what player 1's land gave a turn at the end, for the card
+.inc    lda TFOOD
+        jsr BoardWr
+        inx
+        inx
+        lda TGOLD
+        jmp BoardWr
 .count2 FAR RulesCount2
-        jmp BoardAll
+        lda #0                  ; the tune starts, and the move's own sound is over
+        sta SCAN
+        sta BSC
+        sta SND
+        jsr BoardAll
+        ldx #V_INC+1
+        bne .inc
 
 .browse bit btn                 ; fire held, and the stick pushed left or right: the
         bpl .up                 ; action before or the next. Fire let go with no push
@@ -382,7 +410,7 @@ BoardInput
         inc FH
 .held   lda joyNew
         and #$C0
-        beq .done
+        beq .ret
         asl                     ; carry: right
         lda #2
         sta FH
@@ -392,13 +420,13 @@ BoardInput
         ldx #0
         stx FH
         cmp #1
-        bne .done
+        bne .ret
         jmp BoardAct
 .stick  lda joy
         bne .push
         lda #1                  ; nothing pushed
         sta RPT
-        rts
+.ret    rts
 .push   lda joyNew
         bne .first
         dec RPT                 ; held: move again after a wait
@@ -501,6 +529,8 @@ BoardAct
         inc RND
 .shook
         FAR RulesApply
+        jsr BoardCur
+        jsr BoardStat
         lda MSEL
         beq .tap                ; exploring changes no one square
         cmp #6
@@ -687,3 +717,171 @@ BoardPlace
         asl
         asl
 .out    rts
+
+; ---- The report card (card.inc shows it). The counts are in the board's RAM
+; bank from V_ST: eight for player 1, then player 2's.
+
+; BoardBump: one more of count A (ST_...) for the player whose turn it is.
+        SUBROUTINE
+BoardBump
+        ldx PLAYER
+        dex
+        beq .p1
+        ora #8
+.p1     clc
+        adc #V_ST
+        tax
+        jsr BoardRd
+        clc
+        adc #1
+        jmp BoardWr
+
+; BoardStat: count choice MSEL, which the player has just made on square X.
+        SUBROUTINE
+BoardStat
+        stx TMPX
+        lda MSEL
+        cmp #5
+        bne .n5
+        lda #ST_TOOK
+        bne BoardBump
+.n5     cmp #6
+        beq .idle
+        cmp #2
+        beq .site
+        cmp #3
+        bne .out
+.site   sbc #2                  ; (carry set) 0 a farm, 1 a mine: and the land that gives it double
+        sta TMP
+        asl
+        adc #ST_FARM
+        jsr BoardBump
+        ldx TMPX
+        jsr BoardRd
+        and #$03
+        cmp TMP
+        bne .out
+        lda TMP
+        asl
+        adc #ST_FRICH
+        bne BoardBump
+.idle   lda PLAYER              ; the turn ended with nothing done. Could the store have
+        clc                     ; paid for a claim or a farm? Each costs one more for
+        adc #V_CNT1-1           ; every three squares held
+        tax
+        jsr BoardRd
+        ldy #0
+.d      cmp #3
+        bcc .t
+        sbc #3
+        iny
+        bne .d
+.t      sty TMP
+        ldx PLAYER
+        tya
+        clc
+        adc #R_CLAIM_BASE
+        sta TMPX
+        lda FOOD-1,x
+        cmp TMPX
+        bcs .waste
+        tya
+        clc
+        adc #R_FARM_COST
+        sta TMPX
+        lda GOLD-1,x
+        cmp TMPX
+        bcc .out
+.waste  lda #ST_IDLE
+        bne BoardBump
+.out    rts
+
+; BoardTurnStat: the turn that is ending had a look round, or it had none
+; though something is still unseen. A is V_XPL's byte: 1 for a look.
+        SUBROUTINE
+BoardTurnStat
+        pha
+        ora #2                  ; counted
+        jsr BoardWr
+        pla
+        beq .none
+        lda #ST_LOOK
+        jmp BoardBump
+.none   ldy PLAYER
+        lda BoardSee-1,y
+        sta TMP
+        ldx #NSQUARES-1
+.s      jsr BoardRd
+        and TMP
+        beq .miss
+        dex
+        bpl .s
+        rts
+.miss   lda #ST_MISS
+        jmp BoardBump
+BoardSee .byte $40, $80
+
+; BoardOver: the game is over. Its tune plays, and fire shows the report
+; card: the stores go to the board's RAM for it, and WINNER's top bit tells
+; the title's room.
+        SUBROUTINE
+BoardOver
+        ldx SCAN                ; the tune: a note every TUNE_FRAMES frames
+        cpx #TUNE_NOTES
+        bcs .fire
+        dec BSC
+        bpl .fire
+        lda #TUNE_FRAMES-1
+        sta BSC
+        inc SCAN
+        lda WINNER              ; rising for the winner. Falling if the computer won;
+        and #$03                ; and for nobody, two notes the same
+        tay
+        beq .tune
+        ldy #1
+        cmp #2
+        bne .tune
+        lda SET
+        and #$03
+        cmp #$02
+        beq .tune               ; player 2 is a person
+        ldy #2
+.tune   txa
+        clc
+        adc TuneAt,y
+        tay
+        lda Tune,y
+        beq .rest
+        sta AUDF0
+        lda #12
+        sta AUDC0
+        lda #8
+        jsr BoardVol
+        jmp .fire
+.rest   sta AUDV0
+.fire   bit btnNew
+        bpl .out
+        lda FOOD
+        ldx #V_END
+        jsr BoardWr
+        lda FOOD+1
+        inx
+        jsr BoardWr
+        lda GOLD
+        inx
+        jsr BoardWr
+        lda GOLD+1
+        inx
+        jsr BoardWr
+        lda WINNER
+        ora #$80
+        sta WINNER
+        lda #ROOM_TITLE
+        sta nextroom
+.out    rts
+TUNE_NOTES      = 5
+TUNE_FRAMES     = 9
+TuneAt  .byte 0, 5, 10
+Tune    .byte 19, 19, 0, 0, 0   ; nobody: C C
+        .byte 19, 15, 11, 9, 0  ; the winner: C E A, high C
+        .byte 15, 17, 19, 0, 0  ; the loser: E D C

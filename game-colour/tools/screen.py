@@ -459,11 +459,45 @@ def centred(rows):
     return [("." * left + r).ljust(48, ".") for r in rows]
 
 
-class Title:
-    """What the title's two pages show."""
+# ---- the report card: a third page, after a game. Its letters are made by
+# the cartridge, each in a cell of 4 dots, 12 to a line.
+CARD_CHARS = " 0123456789/+ABCDEFGHIKLMNOPQRSTUVWY"
+CARD_FONT = dict(FONT, M="#.# ### ### #.# #.#", N="##. #.# #.# #.# #.#", W="#.# #.# ### ### #.#",
+                 Q="### #.# #.# ### ..#", **{"/": "..# ..# .#. #.. #..", "+": "... .#. ### .#. ...", " ": "... ... ... ... ..."},
+                 **{str(d): DIGITS[d] for d in range(10)})
+CARD_WORDS = ["RED", "BLUE", "WON", "LOST", "A DRAW", "LOOKED", "IDLE", "RICH", "HOME TAKEN", "BY SQUARES",
+              "BY STORES", "ALL LEVEL", "SQUARES", "FOOD", "GOLD"] + M.TIPS
+HOW_WORDS = {"home taken": "HOME TAKEN", "squares counted": "BY SQUARES", "stores counted": "BY STORES"}
 
-    def __init__(self, set_byte=0, opt=0, item=0, page=0):
+
+def card_lines(g, p, half):
+    """The five lines of realm p's card, 12 letters each: its first half or its second."""
+    r = M.report(g, p)
+    num = lambda a, b: "%2d/%-2d" % (a, b)                      # noqa: E731
+    if half == 0:
+        head = "A DRAW" if r["draw"] else "%s %s" % (("RED", "BLUE")[p - 1], "WON" if r["won"] else "LOST")
+        out = [head, "LOOKED " + num(r["looked"], r["chances"]), "IDLE      %2d" % r["idle"],
+               "RICH   " + num(r["rich"], r["sites"]), r["tip"]]
+    else:
+        out = ["ALL LEVEL" if r["draw"] else HOW_WORDS[r["how"]], "SQUARES   %2d" % r["squares"],
+               "LOST      %2d" % r["lost"], "FOOD %2d  +%-2d" % (r["food"], r["food_in"]),
+               "GOLD %2d  +%-2d" % (r["gold"], r["gold_in"])]
+    assert all(len(line) <= 12 for line in out), out
+    return [line.ljust(12) for line in out]
+
+
+def card_rows(line):
+    """A card's line as five rows of 48 dots."""
+    return ["".join(CARD_FONT[ch].split()[r] + "." for ch in line) for r in range(5)]
+
+
+class Title:
+    """What the title's pages show. Page 2 is the report card: card is
+    (the game, the realm, which half)."""
+
+    def __init__(self, set_byte=0, opt=0, item=0, page=0, card=None):
         self.set, self.opt, self.item, self.page = set_byte, opt, item, page
+        self.card = card
         self.sound_off = False
         self.bw = False
 
@@ -475,8 +509,16 @@ class Title:
     def land(self):
         return (self.set >> 2) & 31
 
+    def rows(self, n):
+        """Line n of the small letters, as five rows of 48 dots."""
+        if self.page == 2:
+            return card_rows(card_lines(*self.card)[n])
+        return centred(TEXTS[self.slot(n)[0]])
+
     def slot(self, n):
         """(which of TEXTS, colour) for line n of the small letters."""
+        if self.page == 2:
+            return (0, "WE"[self.card[1] - 1] if n == 0 else "g" if n == 4 else "N")
         shade = lambda o: "N" if self.opt == o else "D"       # noqa: E731
         if self.page == 0:
             return [(0, " "), (TX_START, shade(0)), (TX_SETTINGS, shade(1)), (0, " "), (TX_ANIM + self.item, "g")][n]   # (3 is the picture)
@@ -569,7 +611,7 @@ def title_line_shades(page):
 
 def title_colours(t):
     out = []
-    for c, lum in zip(title_line_codes(t.page), title_line_shades(t.page)):
+    for c, lum in zip(title_line_codes(t.page & 1), title_line_shades(t.page & 1)):
         v = 0 if c == 7 else colour(TITLE_ORDER[c], t.bw)
         out.append(v & 0xF0 | lum if lum and not t.bw else v)
     return out
@@ -577,7 +619,7 @@ def title_colours(t):
 
 def text_bytes(rows):
     """A line of small letters as 30 bytes: for each of the six players' bytes, five rows."""
-    rows = centred(rows)
+    rows = rows if len(rows[0]) == 48 else centred(rows)
     return [sum(0x80 >> b for b in range(8) if rows[r][k * 8 + b] == "#") for k in range(6) for r in range(5)]
 
 
@@ -587,7 +629,7 @@ def title_text_ram(t):
     ram = [0] * 256
     for n in range(SLOTS):
         text, c = t.slot(n)
-        for i, b in enumerate(text_bytes(TEXTS[text])):
+        for i, b in enumerate(text_bytes(t.rows(n))):
             ram[(i // 5) * 32 + n * 5 + i % 5] = b
         ram[192 + n] = colour(c, t.bw)
     return ram
@@ -597,14 +639,14 @@ def title_screen(t=None):
     """157 lines of 160 colour clocks: ' ' or the colour's letter."""
     t = t or Title()
     out = [" " * 160] * T_TOP
-    out += [" " * 16 + "".join(c * 4 for c in line) + " " * 16 for line in title_picture(t.page)]
+    out += [" " * 16 + "".join(c * 4 for c in line) + " " * 16 for line in title_picture(t.page & 1)]
     for n in range(SLOTS):
         text, c = t.slot(n)
         if n == 3 and t.page == 0:
             out += [" " * 160] + [" " * 16 + "".join(ch * 4 for ch in line) + " " * 16 for line in ticker_picture(t.item)]
             continue
         out += [" " * 160] * SLOT_GAP
-        for row in centred(TEXTS[text]):
+        for row in t.rows(n):
             line = " " * TEXT_X + "".join(c if ch == "#" else " " for ch in row)
             out += [line.ljust(160)] * 2
     return out
@@ -654,6 +696,29 @@ def write_title(out):
                 % (TX_START, TX_SETTINGS, TX_ONE, TX_EASY, TX_FOG, TX_SOUND, TX_ANIM, TX_LAND))
 
 
+def write_card(out):
+    codes = {ch: 5 * i for i, ch in enumerate(CARD_CHARS)}
+    with open(os.path.join(out, "cardtab.inc"), "w") as f:
+        f.write("; Made by tools/screen.py, for the report card's slice.\n")
+        f.write("; The card's letters: five rows each, three dots and a gap, in the low four bits.\n; %s\nCardFont\n" % CARD_CHARS)
+        for ch in CARD_CHARS:
+            f.write("        .byte %s\n" % dotbytes(int(r.replace("#", "1").replace(".", "0"), 2) << 1 for r in CARD_FONT[ch].split()))
+        f.write("CH_0    = %d\nCH_SLASH = %d\nCH_PLUS = %d\n" % (codes["0"], codes["/"], codes["+"]))
+        f.write("; Its words, each ended by $FF. A letter is its place in CardFont.\nCardStr\n")
+        at = 0
+        for n, word in enumerate(CARD_WORDS):
+            name = "S_TIP%d" % (n - len(CARD_WORDS) + len(M.TIPS)) if word in M.TIPS else "S_" + word.replace(" ", "_")
+            f.write("%-12s = %d\n        .byte %s, $FF\n" % (name, at, dotbytes(codes[ch] for ch in word)))
+            at += len(word) + 1
+        assert at <= 256
+        f.write("CardTips .byte %s\n" % ", ".join("S_TIP%d" % n for n in range(len(M.TIPS))))
+        f.write("; The tips, as ../model/game.py has them.\n")
+        for n, tip in enumerate(M.TIPS):
+            f.write("TIP_%-8s = %d\n" % (tip.split()[-1] if tip.split()[-1] not in ("PLAYED", "AGAIN", "IDLE", "AROUND") else tip.split()[0], n))
+        f.write("T_IDLE  = %d\nT_MISS  = %d\nT_LOST  = %d\nT_POOR  = %d\nT_HOARD = %d\nT_GLUT  = %d\n"
+                % (M.TIP_IDLE, M.TIP_MISS, M.TIP_LOST, M.TIP_POOR, M.TIP_HOARD, M.TIP_GLUT))
+
+
 def dotbytes(values):
     return ", ".join("$%02X" % b for b in values)
 
@@ -687,6 +752,7 @@ def write(out):
         f.write("LinePat .byte %s\n" % ", ".join(str((COLOUR_ORDER + " ").index(c)) for c in LINE_PAT))
         f.write("Cols    COLS\n")
     write_title(out)
+    write_card(out)
     with open(os.path.join(out, "hudtab.inc"), "w") as f:
         f.write("; Made by tools/screen.py, for the bars' slice.\n")
         f.write("; The bars' colours: player 1, player 2, food, gold; then black and white's.\n")

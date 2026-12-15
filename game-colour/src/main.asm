@@ -15,6 +15,7 @@ SL_RULES        = 1             ; the rules and the computer's player, reached t
 SL_TEXT         = 2             ; the bars and the opening position, reached through FART
 SL_TITLE        = 3             ; room 0: the title screen, where the players and the land are chosen
 SL_WORDS        = 4             ; the title's words, reached through FARW
+SL_CARD         = 5             ; the report card's lines, reached the same way
 
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
@@ -52,7 +53,20 @@ V_CNT2          = 54            ; and player 2
 V_NOTE          = 55            ; what the computer just did. Bit 7 set: something. Bits 0-2 the choice,
                                 ; bit 6 player 1 can see the square
 V_GUARD         = 56            ; 1: the sharp rival wants a fort beside its home
-V_XPL           = 57            ; 1: the player has explored this turn. One explore a turn is free
+V_XPL           = 57            ; 1: the player has explored this turn. One explore a turn is free.
+                                ; Bit 1: the turn that is ending has been counted for the report card
+; The report card's counts: eight for player 1 from V_ST, then player 2's.
+V_ST            = 64
+ST_LOOK         = 0             ; turns with a look round
+ST_MISS         = 1             ; turns without, with something still unseen
+ST_IDLE         = 2             ; turns ended with nothing done, when the store could pay for a claim or a farm
+ST_TOOK         = 3             ; squares taken by force
+ST_FARM         = 4             ; farms built,
+ST_FRICH        = 5             ; and those of them on plain
+ST_MINE         = 6             ; mines built,
+ST_MRICH        = 7             ; and those on hill
+V_END           = 80            ; when the game is over: the food left, player 1's and 2's, and the gold
+V_INC           = 84            ; and the food a turn at the end, and the gold
 
 ; The display routine's RAM, bank RAM_DL. The board: a byte for each of its
 ; 126 TV lines, for each of the four playfield bytes of a line, and one for
@@ -208,7 +222,7 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         jsr FarCall
         ENDM
 
-; FARW label: call a routine in the title's words' slice, from the title's.
+; FARW label: call a routine in slice Y, from the title's.
         MAC FARW
         lda #<{1}
         sta FJ
@@ -251,8 +265,18 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         include "titletext.inc"
         ECHO "slice 4, the title's words:", [$F800 - *]d, "bytes free"
 
-        org 5 * $800
+        org SL_CARD * $800
         rorg $F000
-        ds (SLICES - 6) * $800, $FF
+        include "rooms/card.inc"
+        include "cardtab.inc"
+        ECHO "slice 5, the report card:", [$F800 - *]d, "bytes free"
+        IF CardSlot != WordsSlot
+            ECHO "the card's lines and the title's words must start at one address"
+            ERR
+        ENDIF
+
+        org 6 * $800
+        rorg $F000
+        ds (SLICES - 7) * $800, $FF
 
         include "kit_fixed.inc"

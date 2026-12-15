@@ -488,12 +488,11 @@ FarCall sty curslice
         rts
 .go     jmp (FJ)
 
-; FarWords: the same, from the title's slice to its words' and back.
+; FarWords: the same, from the title's slice to slice Y and back.
         SUBROUTINE
 FarWords
-        lda #SL_WORDS
-        sta curslice
-        sta $3F
+        sty curslice
+        sty $3F
         jsr .go
         lda #SL_TITLE
         sta curslice

@@ -24,7 +24,7 @@
 ; the two players. tools/screen.py is the model of every byte.
 ;
 ; This room borrows the board's variables:
-;   Q+3    the page: 0 the title, 1 the settings
+;   Q+3    the page: 0 the title, 1 the settings, 2 the report card (card.inc)
 ;   MSEL   the chosen line
 ;   DP     pieces of the blocks drawn so far: 16 is all
 ;   HDIRT  lines of small letters to write: bits 0-4; bit 5 the picture
@@ -47,7 +47,14 @@ TitleInit
         sta ACT
         sta FH
         sta Q+3
-        lda #1
+        lda WINNER              ; from a game that is over: its report card. Fire is
+        bpl .title              ; still down, and letting it go does not leave the page
+        and #$7F
+        sta WINNER
+        lda #2
+        sta Q+3
+        sta FH
+.title  lda #1
         sta RPT
         sta BLINK
         lda SWCHB
@@ -103,6 +110,12 @@ TitleWork
         lda BitOf,x
         eor HDIRT
         sta HDIRT
+        ldy #SL_WORDS
+        lda Q+3
+        cmp #2
+        bne .words
+        ldy #SL_CARD            ; the card's lines are at the same address in their slice
+.words
         FARW WordsSlot
         jmp .draw
 .pic    jsr TitlePic            ; and the picture, a playfield byte a unit
@@ -181,15 +194,20 @@ TitleInput
         lda #ROOM_BOARD         ; and the game begins
         sta nextroom
         rts
-.page   lda Q+3
-        eor #1
-        sta Q+3
+.page   ldx #0                  ; the title, from the settings or the card
+        lda Q+3
+        bne .to
+        inx
+.to     stx Q+3
         lda #0
         sta MSEL
         sta FH
-        jsr TitleTick
+.fresh  jsr TitleTick
         jmp TitleFresh
-.line   lda joyNew              ; up and down, with fire up: the line above or below
+.line   lda Q+3
+        cmp #2
+        beq .card
+        lda joyNew              ; up and down, with fire up: the line above or below
         and #$30
         beq .side
         ldx MSEL
@@ -217,13 +235,21 @@ TitleInput
         jsr TitleShades
         jmp TitleTick
 .side   lda Q+3                 ; left and right, on the settings: change the line. On the
-        beq .out                ; land, held, it goes on
+        lsr                     ; land, held, it goes on
+        bcc .out
         lda joy
         and #$C0
         bne .push
         lda #1
         sta RPT
 .out    rts
+.card   lda joyNew              ; on the card, a push of the stick: its next half, then
+        beq .out                ; the other realm's
+        inc MSEL
+        lda MSEL
+        and #$03
+        sta MSEL
+        jmp .fresh
 .push   lda joyNew
         and #$C0
         bne .first
@@ -397,6 +423,7 @@ TitleLow
         SUBROUTINE
 TitlePiece
         lda Q+3                 ; the settings' pieces come after the title's
+        and #$01                ; (the card has the title's)
         asl
         asl
         asl
@@ -502,6 +529,7 @@ TitleColour
         jmp ColPut
 .rows   stx TMP
         lda Q+3                 ; the settings' lines come after the title's four rows
+        and #$01
         asl
         asl
         ora TMP
@@ -557,7 +585,10 @@ TitleColour
 TitleSlotCol
         lda TMP
         ldy Q+3
-        bne TitleShade          ; the settings: its five lines
+        cpy #2
+        beq .card
+        cpy #1
+        beq TitleShade          ; the settings: its five lines
         cmp #4                  ; the title: the picture and its word,
         beq TitleGold
         sec                     ; and START and SETTINGS are lines 0 and 1
@@ -566,6 +597,16 @@ TitleSlotCol
         bcc TitleShade
         lda #0
         rts
+.card   tay                     ; the card: the realm's colour, white, and the last line gold
+        beq .who
+        cmp #4
+        beq TitleGold
+        ldy #T_WHITE
+        bne TitleCol
+.who    lda MSEL
+        lsr
+        tay
+        bpl TitleCol
 
 ; TitleShade: A = the colour of line A: white if it is the chosen one, dim
 ; if not. GC is TitleBase's.

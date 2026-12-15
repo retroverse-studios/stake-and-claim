@@ -149,6 +149,8 @@ class Game:
         self.how = ""                 # how the game ended
         self.log = []                 # (turn, player, move) for every move
         self.explored = False         # has the player explored yet this turn?
+        # What each realm did, for the report card at the end. See report().
+        self.stats = {p: dict.fromkeys(STATS, 0) for p in (1, 2)}
         if self.rules["first_income"]:
             self._income(1)
 
@@ -289,6 +291,19 @@ class Game:
         self.food[p] -= food
         self.gold[p] -= gold
 
+        st = self.stats[p]
+        if action == PASS and (self.food[p] >= self.claim_cost(p)
+                               or self.gold[p] >= self.build_cost(p, BUILD_FARM)):
+            st["idle"] += 1           # the store could have paid for a claim or a farm
+        elif action == BUILD_FARM:
+            st["farm"] += 1
+            st["farm_rich"] += self.land[y][x] == PLAIN
+        elif action == BUILD_MINE:
+            st["mine"] += 1
+            st["mine_rich"] += self.land[y][x] == HILL
+        elif action == ATTACK:
+            st["took"] += 1
+
         if action == EXPLORE:
             for nx, ny in around(x, y):
                 self.seen[p][ny][nx] = True
@@ -315,6 +330,12 @@ class Game:
             self._next_player()
 
     def _next_player(self):
+        # The turn that is ending: was there a look round, or one left untaken?
+        p = self.player
+        if self.explored:
+            self.stats[p]["look"] += 1
+        elif not all(all(row) for row in self.seen[p]):
+            self.stats[p]["miss"] += 1
         if self.player == 2:
             if self.turn == self.turn_limit:
                 self._count_up()
@@ -333,6 +354,49 @@ class Game:
             a, b = self.food[1] + self.gold[1], self.food[2] + self.gold[2]
             self.how = "stores counted"
         self.winner = 1 if a > b else 2 if b > a else 0
+
+
+# ---- the report card
+
+STATS = ["look", "miss", "idle", "took", "farm", "farm_rich", "mine", "mine_rich"]
+TIPS = ["WELL PLAYED", "TRY AGAIN", "NEVER IDLE", "LOOK AROUND", "BUILD FORTS", "FARM PLAINS",
+        "MINE HILLS", "SPEND GOLD", "MORE MINES"]
+TIP_IDLE = 3            # turns thrown away
+TIP_MISS = 5            # looks not taken, when they are more than the looks taken
+TIP_LOST = 3            # squares lost by force, over those taken
+TIP_POOR = 3            # farms off the plain, or mines off the hill
+TIP_HOARD = 20          # gold left in store
+TIP_GLUT = 40           # food left in store: too many farms
+
+
+def report(game, p):
+    """A realm's report card when the game is over: what it did, and one
+    thing to try next time, the first of these that fits. The cartridge
+    shows the same."""
+    st = game.stats[p]
+    lost = game.stats[3 - p]["took"]
+    food, gold = game.income(p)
+    if st["idle"] >= TIP_IDLE:
+        tip = "NEVER IDLE"
+    elif st["miss"] >= TIP_MISS and st["miss"] > st["look"]:
+        tip = "LOOK AROUND"
+    elif lost >= st["took"] + TIP_LOST:
+        tip = "BUILD FORTS"
+    elif st["farm"] - st["farm_rich"] >= TIP_POOR:
+        tip = "FARM PLAINS"
+    elif st["mine"] - st["mine_rich"] >= TIP_POOR:
+        tip = "MINE HILLS"
+    elif game.gold[p] >= TIP_HOARD:
+        tip = "SPEND GOLD"
+    elif game.food[p] >= TIP_GLUT:
+        tip = "MORE MINES"
+    else:
+        tip = "WELL PLAYED" if game.winner == p else "TRY AGAIN"
+    return dict(won=game.winner == p, draw=game.winner == 0, how=game.how,
+                looked=st["look"], chances=st["look"] + st["miss"], idle=st["idle"],
+                rich=st["farm_rich"] + st["mine_rich"], sites=st["farm"] + st["mine"],
+                squares=game.count(p), lost=lost, food=game.food[p], gold=game.gold[p],
+                food_in=food, gold_in=gold, tip=tip)
 
 
 # ---- a picture in text, for watching games

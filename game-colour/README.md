@@ -126,7 +126,45 @@ Land you have not seen is dark. A square of the rival's that you have not seen i
 
 A square you change flashes for under a second. While the computer thinks the menu is dark. A square the computer changes flashes for two seconds, if you can see the square or it changed hands.
 
-When the game is over the fog lifts, the turns bar takes the winner's colour (white for a draw), and the two numbers are the squares each side holds, in red and blue.
+When the game is over the fog lifts, the turns bar takes the winner's colour (white for a draw), and the two numbers are the squares each side holds, in red and blue. Fire shows the report card.
+
+## The report card
+
+When a game ends a tune plays: four rising notes for the winner, three falling if the computer won, one held note for a draw. Fire then shows a report card, on the title's screen under the name. Each realm has two pages. A push of the stick goes to the next: red's two, then blue's. Fire or SELECT goes to the title.
+
+```
+RED LOST          HOME TAKEN
+LOOKED 11/15      SQUARES   12
+IDLE       0      LOST       3
+RICH    2/3       FOOD 47  +7
+BUILD FORTS       GOLD  4  +2
+```
+
+| Line | What it counts |
+| --- | --- |
+| LOOKED | Turns with a look round, of the turns that still had something to find |
+| IDLE | Turns ended with nothing done, when the store could pay for a claim or a farm |
+| RICH | Farms on plain and mines on hill, of all the farms and mines built |
+| SQUARES | The squares held at the end |
+| LOST | Squares the other realm took by force |
+| FOOD, GOLD | What was left in store, and what came in each turn at the end |
+
+The yellow line is one thing to try next time, the first of these that fits:
+
+| It says | When |
+| --- | --- |
+| NEVER IDLE | You ended 3 or more turns with nothing done, though your store could pay for a claim or a farm |
+| LOOK AROUND | You skipped 5 or more looks, and more than you took |
+| BUILD FORTS | You lost 3 or more squares over the number you took |
+| FARM PLAINS | 3 or more of your farms are off the plain |
+| MINE HILLS | 3 or more of your mines are off the hill |
+| SPEND GOLD | 20 or more gold was left in your store |
+| MORE MINES | 40 or more food was left. Food only pays for claims, so that much means too many farms |
+| WELL PLAYED, or TRY AGAIN | None of those |
+
+The rules for the card are in the model, `report()` in [`../model/game.py`](../model/game.py), and the cartridge's card is held to it. The numbers in the "when" column are first guesses, set by looking at what the model's players get. The board keeps eight counts for each realm as the game goes (`BoardStat` in `src/rooms/board.inc`). The card is a third page of the title's room, and its lines are made in a slice of their own (`src/rooms/card.inc`), from letters four dots wide.
+
+There is no way back from the card to the finished board.
 
 ## What has been checked
 
@@ -134,9 +172,11 @@ When the game is over the fog lifts, the turns bar takes the winner's colour (wh
 
 `make shot` runs the opening in a second emulator and compares its picture with the model, block by block.
 
-On 2026-12-15 both passed. The test: 43 checks, 48,178 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, and black and white. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 314 moves, each the Python player's, and took 0.7 to 2.1 seconds a turn. The screen's bytes were compared 222 times. The games ended in all three ways. The screenshots, of the title, the settings and the opening: no line differs from the model in any of them, dot for dot on the title's two pages, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
+On 2026-12-15 both passed. The test: 45 checks, 48,318 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, and black and white. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 304 moves, each the Python player's, and took 0.8 to 2.1 seconds a turn. The screen's bytes were compared 200 times. After each of the twelve games the report card's sixteen counts, the notes of the tune and every byte of the card's four pages were the model's: 60 pages in all, which gave eight of the nine tips (FARM PLAINS did not come up) and two of the three tunes (no game was a draw). The games ended in all three ways. The screenshots, of the title, the settings and the opening: no line differs from the model in any of them, dot for dot on the title's two pages, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
 
-Not checked by a program: the black and white and filled pictures as a TV shows them (their bytes are checked), and the sounds.
+`make shot` also plays a game through to its end in the second emulator and saves the card's two pages, [`shots/card.png`](shots/card.png), to look at. That picture is not compared with anything.
+
+Not checked by a program: the black and white and filled pictures as a TV shows them (their bytes are checked), and how the sounds and the tune sound (the notes sent to the sound chip are checked).
 
 That second emulator found a fault the first cannot see. The bars' bytes are in cartridge RAM, and a store to them crossed a page. The 6507 reads the page before on its way, and on this kind of cartridge a read of an address that RAM is written through writes whatever is on the bus. Most of the board's lines came out one colour. The tables were moved into one page, and the build now stops if they ever leave it.
 
@@ -145,4 +185,5 @@ Mistakes may remain. If you find one, please [open an issue](https://github.com/
 ## What is not here yet
 
 - Numbers on the bar that shows who is ahead.
-- A word for how the game ended. The one-colour game says it in text; here the colours and the two counts say who won.
+- A way back from the report card to the finished board.
+- Music beyond the tune at the end.
