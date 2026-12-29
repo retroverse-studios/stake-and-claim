@@ -10,6 +10,11 @@
 ;   name. Up and down choose a line. Left and right change it, with fire
 ;   held or without. Fire tapped, or SELECT, goes back to the title.
 ;
+;   After a game a menu: REPORT CARD, QR CODE and NEW GAME. Up and down
+;   choose and fire does it. Fire on the card comes back to the menu, and
+;   so does fire on the QR code, which is a room of its own (code.inc).
+;   NEW GAME, or SELECT, is the title.
+;
 ; The chosen line is white and the others dim.
 ;
 ; The choices: SET's bits 0-1 are who player 2 is (0 the normal rival, 1
@@ -24,7 +29,7 @@
 ; the two players. tools/screen.py is the model of every byte.
 ;
 ; This room borrows the board's variables:
-;   Q+3    the page: 0 the title, 1 the settings, 2 the report card (card.inc)
+;   Q+3    the page: 0 the title, 1 the settings, 2 the report card (card.inc), 4 the menu after a game
 ;   MSEL   the chosen line
 ;   DP     pieces of the blocks drawn so far: 16 is all
 ;   HDIRT  lines of small letters to write: bits 0-4; bit 5 the picture
@@ -47,13 +52,17 @@ TitleInit
         sta ACT
         sta FH
         sta Q+3
-        lda WINNER              ; from a game that is over: its report card. Fire is
-        bpl .title              ; still down, and letting it go does not leave the page
-        and #$7F
+        lda WINNER              ; from a game that is over: what can be seen of it. Fire is
+        bpl .title              ; still down, and letting it go chooses nothing
+        ldx #4                  ; the menu
+        stx Q+3
+        stx FH
+        asl                     ; from the QR code: its line is the one lit
+        bpl .menu
+        inc MSEL
+.menu   lsr
+        and #$3F
         sta WINNER
-        lda #2
-        sta Q+3
-        sta FH
 .title  lda #1
         sta RPT
         sta BLINK
@@ -169,8 +178,12 @@ TitleInput
         lda #0
         sta AUDV0
 .quiet  lda btnNew
-        and #$02                ; SELECT: the other page
+        lsr
+        bcc .sel
+        ldx Q+3                 ; RESET: the title, from any other page
         bne .page
+.sel    lsr                     ; SELECT: the other page
+        bcs .page
         bit btn
         bpl .up
         lda FH                  ; fire held
@@ -184,8 +197,9 @@ TitleInput
         cmp #1
         bne .line
         lda Q+3
-        bne .page               ; on the settings: back to the title
-        lda MSEL
+        beq .title
+        jmp .chosen
+.title  lda MSEL
         bne .page               ; on SETTINGS: the settings
         lda RND                 ; on START: how long the title was up shakes the dice,
         eor BLINK
@@ -266,121 +280,45 @@ TitleInput
         beq .dir
         lda #2
         sta FH
-.dir    ldy #1                  ; Y = 1 for right, $FF for left
-        bit joy
-        bmi .go
-        ldy #$FF
-.go     ldx MSEL
-        beq TitlePlayers
-        dex
-        beq TitleRival
-        dex
-        beq .fog
-        dex
-        beq .sound
-        lda SET                 ; the land: the next or the one before, and round
+.dir    ldy #SL_CARD            ; change the line (change.inc)
+        FARW TitleChange
+        lda TMP
+        jmp TitleChanged
+.chosen lsr                     ; fire, on another page than the title
+        bcc .c
+.new    jmp .page               ; on the settings: back to the title
+.c      ldx #4
         lsr
-        lsr
-        and #$1F
-        sta TMP
-        tya
-        clc
-        adc TMP
-        bpl .lo
-        lda #NLANDS-1
-.lo     cmp #NLANDS
-        bcc .set
-        lda #0
-.set    asl
-        asl
-        sta TMP
-        lda SET
-        and #$83
-        ora TMP
-        sta SET
-        lda #$10
-        bne TitleChanged
-.fog    lda SET
-        eor #$80
-        sta SET
-        lda #$04
-        bne TitleChanged
-.sound  lda RIVAL
-        eor #$80
-        sta RIVAL
-        lda #$08
-        bne TitleChanged
+        bcs .show               ; on the report card: back to the menu
+        lda MSEL                ; on the menu: the card,
+        beq .crd
+        cmp #2
+        beq .new                ; the title, for a new game,
+        lda WINNER              ; or the QR code, which comes back here
+        ora #$80
+        sta WINNER
+        lda #ROOM_CODE
+        sta nextroom
+        rts
+.crd    ldx #2
+.show   jmp .to
 
 ; How many lines each page has to choose from.
-TitleLines .byte 2, 5
+TitleLines .byte 2, 5, 0, 0, 3
 
 ; TitleNoRival: Z set if there is no rival's line to choose: on the settings
 ; with two players. Keeps X.
         SUBROUTINE
 TitleNoRival
         lda Q+3
-        beq .is                 ; the title's second line is SETTINGS
+        cmp #1
+        bne .is                 ; the title's second line is SETTINGS, and the menu's QR CODE
         lda SET
         and #$03
         cmp #$02
         rts
 .is     lda #1
         rts
-
-; TitlePlayers: one player, against the rival last chosen, or two.
-        SUBROUTINE
-TitlePlayers
-        lda SET
-        and #$03
-        cmp #$02
-        bne .two
-        lda RIVAL
-        and #$03
-        bpl .who                ; (always)
-.two    sta TMP
-        lda RIVAL
-        and #$80
-        ora TMP
-        sta RIVAL
-        lda #2
-.who    sta TMP
-        lda SET
-        and #$FC
-        ora TMP
-        sta SET
-        lda #$03                ; the people, and the rival's line
-        bne TitleChanged
-
-; TitleRival: the next level or the one before, Y = 1 or $FF: easy, normal,
-; hard and round. In SET they are 3, 0 and 1.
-        SUBROUTINE
-TitleRival
-        lda SET
-        clc
-        adc #1
-        and #$03                ; 0 easy, 1 normal, 2 hard
-        sta TMP
-        tya
-        clc
-        adc TMP
-        bpl .lo
-        lda #2
-.lo     cmp #3
-        bcc .ok
-        lda #0
-.ok     clc
-        adc #3
-        and #$03
-        sta TMP
-        lda RIVAL
-        and #$80
-        ora TMP
-        sta RIVAL
-        lda SET
-        and #$FC
-        ora TMP
-        sta SET
-        lda #$02
 
 ; TitleChanged: write the lines in A again, and tick.
 TitleChanged
@@ -591,10 +529,9 @@ TitleSlotCol
         beq TitleShade          ; the settings: its five lines
         cmp #4                  ; the title: the picture and its word,
         beq TitleGold
-        sec                     ; and START and SETTINGS are lines 0 and 1
+        sec                     ; and START and SETTINGS are lines 0 and 1, as the menu's are 0 to 2
         sbc #1
-        cmp #2
-        bcc TitleShade
+        bcs TitleShade
         lda #0
         rts
 .card   tay                     ; the card: the realm's colour, white, and the last line gold

@@ -13,7 +13,7 @@ The rules, the computer's player and the 32 lands are the files of the one-colou
 ```
 make          build build/stakecolour.bin
 make run      play it in Stella
-make test     play whole games against the model (about ten minutes)
+make test     play whole games against the model, side by side (about four minutes)
 make shot     save a screenshot and compare it with the model
 ```
 
@@ -25,7 +25,7 @@ Needs `dasm`, Python 3 and, to play, Stella. In Stella the arrow keys are the st
 | Fire held, stick left or right | Moves the marker along the menu, to the action before or the next that can be done on the cursor's square |
 | Fire tapped | Does the action the marker is under, when the button is let go. A low note if the menu does not show that action here |
 | Fire tapped on `>`, the end of the turn | Takes two taps. The first makes the marker blink. Moving the cursor or the marker takes it back |
-| RESET | Back to the title |
+| RESET | Back to the title. From the settings and the pages after a game too |
 | Left difficulty | In the game: B striped, A filled (every other frame is drawn a line lower; it shimmers on a TV) |
 | TV type | Colour, or greys |
 
@@ -126,11 +126,21 @@ Land you have not seen is dark. A square of the rival's that you have not seen i
 
 A square you change flashes for under a second. While the computer thinks the menu is dark. A square the computer changes flashes for two seconds, if you can see the square or it changed hands.
 
-When the game is over the fog lifts, the turns bar takes the winner's colour (white for a draw), and the two numbers are the squares each side holds, in red and blue. Fire shows the report card.
+When the game is over the fog lifts, the turns bar takes the winner's colour (white for a draw), and the two numbers are the squares each side holds, in red and blue. A tune plays: four rising notes for the winner, three falling if the computer won, one held note for a draw. Fire brings a menu.
+
+## After a game
+
+| Line | What it does |
+| --- | --- |
+| REPORT CARD | What each realm did, and one thing to try next time |
+| QR CODE | Draws a code for a phone, which opens the whole game on the report page |
+| NEW GAME | The title |
+
+Up and down choose a line, and fire does it. Fire on the card or the code comes back to the menu. SELECT or RESET goes to the title.
 
 ## The report card
 
-When a game ends a tune plays: four rising notes for the winner, three falling if the computer won, one held note for a draw. Fire then shows a report card, on the title's screen under the name. Each realm has two pages. A push of the stick goes to the next: red's two, then blue's. Fire or SELECT goes to the title.
+REPORT CARD on the menu shows it, on the title's screen under the name. Each realm has two pages. A push of the stick goes to the next: red's two, then blue's. Fire goes back to the menu.
 
 ```
 RED LOST          HOME TAKEN
@@ -143,7 +153,7 @@ BUILD FORTS       GOLD  4  +2
 | Line | What it counts |
 | --- | --- |
 | LOOKED | Turns with a look round, of the turns that still had something to find |
-| IDLE | Turns ended with nothing done, when the store could pay for a claim or a farm |
+| IDLE | Turns ended with nothing done, when there was something to do and the store could pay for it |
 | RICH | Farms on plain and mines on hill, of all the farms and mines built |
 | SQUARES | The squares held at the end |
 | LOST | Squares the other realm took by force |
@@ -153,7 +163,7 @@ The yellow line is one thing to try next time, the first of these that fits:
 
 | It says | When |
 | --- | --- |
-| NEVER IDLE | You ended 3 or more turns with nothing done, though your store could pay for a claim or a farm |
+| NEVER IDLE | You ended 3 or more turns with nothing done, though there was something to do and the store to pay for it |
 | LOOK AROUND | You skipped 5 or more looks, and more than you took |
 | BUILD FORTS | You lost 3 or more squares over the number you took |
 | FARM PLAINS | 3 or more of your farms are off the plain |
@@ -166,13 +176,23 @@ The rules for the card are in the model, `report()` in [`../model/game.py`](../m
 
 There is no way back from the card to the finished board.
 
+## The QR code
+
+The code holds a link to [reports.retroverse.studio](https://reports.retroverse.studio/stake-and-claim/samples.html) and every move of the game: for each turn, the square looked at, and what was done to which square. [`tools/report.py`](tools/report.py) says how. The page plays the game again from the moves, so nothing is left out. The longest game there can be takes 176 letters, and the code has room for 183.
+
+The console works it all out: the letters (`src/rooms/pack.inc`), the message and what corrects it if part of the code cannot be read (`message.inc`), and the 45 by 45 squares (`code.inc`). That takes about five seconds, and the code can be seen to settle. The method is *County Seat*'s, and *Please Go On*'s before it. The link is the only place the game is kept: the cartridge sends nothing anywhere.
+
 ## What has been checked
 
 `make test` plays whole games on the cartridge in the kit's 6507 and holds it to the Python model move by move, as the one-colour game's test does: the board, the stores, the turn, the menu on a square, and each move of the cartridge's own player against the same player written in Python. In the games that look, after every move the bytes the display routine draws from must be the ones `tools/screen.py` works out from the model: the board's four tables and its colours, and the bars' eight.
 
 `make shot` runs the opening in a second emulator and compares its picture with the model, block by block.
 
-On 2026-12-15 both passed. The test: 45 checks, 48,318 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, and black and white. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 304 moves, each the Python player's, and took 0.8 to 2.1 seconds a turn. The screen's bytes were compared 200 times. After each of the twelve games the report card's sixteen counts, the notes of the tune and every byte of the card's four pages were the model's: 60 pages in all, which gave eight of the nine tips (FARM PLAINS did not come up) and two of the three tunes (no game was a draw). The games ended in all three ways. The screenshots, of the title, the settings and the opening: no line differs from the model in any of them, dot for dot on the title's two pages, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
+`tests/test_report.py`, which `make test` runs too, puts 36 games that no one would play into the cartridge (moves by chance, forty turns of nothing) and compares the link, the message and every square of the code with the Python's. It leaves the code's screen at many moments, times each piece of the work, and checks what the beam is sent. `make shot` reads a code from the second emulator's picture with a QR code reader and unpacks the game from it.
+
+On 2026-12-29 all three passed, with the menu and the code. `test_colour.py`: 46 checks, eleven whole games on eleven lands and one with the stick, and after each the menu, the card's four pages and the code were the model's.
+
+What follows is the run of 2026-12-15, before those were added. 45 checks, 48,318 frames, every one 262 lines. Both pages of the title against the model: each of the eight pictures and words as it comes round, every setting changed with the stick, all 32 names, and black and white. A game started with no fog and no sound: every square seen by both sides, and nothing sent to the sound chip. Twelve whole games on twelve lands, four between two people and eight against the cartridge's rival at its three levels, two of those with no fog; the rival made 304 moves, each the Python player's, and took 0.8 to 2.1 seconds a turn. The screen's bytes were compared 200 times. After each of the twelve games the report card's sixteen counts, the notes of the tune and every byte of the card's four pages were the model's: 60 pages in all, which gave eight of the nine tips (FARM PLAINS did not come up) and two of the three tunes (no game was a draw). The games ended in all three ways. The screenshots, of the title, the settings and the opening: no line differs from the model in any of them, dot for dot on the title's two pages, and the colours on them are each their own. That emulator reports one odd frame at start-up (frame 51, 260 lines), as it does for the look tests.
 
 `make shot` also plays a game through to its end in the second emulator and saves the card's two pages, [`shots/card.png`](shots/card.png), to look at. That picture is not compared with anything.
 

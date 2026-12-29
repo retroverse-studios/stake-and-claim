@@ -285,17 +285,13 @@ HudClr  ldy #RAM_DL
         sta HUDW,x
         cpx pcnt
         bne .l
-        ldy curslice
-        sty $3F
-        rts
+        jmp Back
 
 ; HudWr: A to byte X of the bars. Keeps X and A.
 HudWr   ldy #RAM_DL
         sty $3E
         sta HUDW,x
-        ldy curslice
-        sty $3F
-        rts
+        jmp Back
 
 ; DlColClr: the board's lines' colours to 0, so nothing shows until it is drawn.
         SUBROUTINE
@@ -307,7 +303,10 @@ DlColClr
 .l      sta DLCOLW,x
         dex
         bpl .l
-        ldy curslice
+        jmp Back
+
+; Back: the slice that called, in the window again.
+Back    ldy curslice
         sty $3F
         rts
 
@@ -317,16 +316,12 @@ DlColClr
 BoardRd ldy #RAM_BOARD
         sty $3E
         lda $F000,x
-        ldy curslice
-        sty $3F
-        rts
+        jmp Back
 
 BoardWr ldy #RAM_BOARD
         sty $3E
         sta $F400,x
-        ldy curslice
-        sty $3F
-        rts
+        jmp Back
 
 ; SeeSq: the player has now seen square X (SEEM says which bits). Keeps X.
 SeeSq   ldy #RAM_BOARD
@@ -334,9 +329,7 @@ SeeSq   ldy #RAM_BOARD
         lda $F000,x
         ora SEEM
         sta $F400,x
-        ldy curslice
-        sty $3F
-        rts
+        jmp Back
 
 ; Nbrs: square X into SQB, and the squares north, east, south and west of
 ; it into NB0 to NB3, with 0 for one that is off the board. Keeps X.
@@ -476,26 +469,32 @@ HiddenRow
 .r      rts
 
 ; FarCall: call the routine at FJ in slice Y, and come back to the
-; board's. While it runs, curslice is that slice, so the routines
-; above return to it.
+; caller's. While it runs, curslice is that slice, so the routines above
+; return to it.
         SUBROUTINE
-FarCall sty curslice
+FarCall lda curslice
+        pha
+        sty curslice
         sty $3F
         jsr .go
-        lda #SL_MENU
+        pla
         sta curslice
         sta $3F
         rts
 .go     jmp (FJ)
 
-; FarWords: the same, from the title's slice to slice Y and back.
-        SUBROUTINE
-FarWords
-        sty curslice
-        sty $3F
-        jsr .go
-        lda #SL_TITLE
-        sta curslice
-        sta $3F
+; RamRd: A = the byte at (rp),y in RAM bank X. RamWr: A to it; rp is on the
+; half that is read, and comes back on the half that is written. Both keep Y.
+RamRd   stx $3E
+        lda (rp),y
+RBack   ldx curslice
+        stx $3F
         rts
-.go     jmp (FJ)
+RamWr   stx $3E
+        tax
+        lda rp+1
+        ora #$04
+        sta rp+1
+        txa
+        sta (rp),y
+        jmp RBack

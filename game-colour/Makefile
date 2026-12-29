@@ -11,7 +11,7 @@ GEN      := build/gen
 DASM_INC := $(shell dirname $$(dirname $$(readlink -f $$(which dasm))))/machines/atari2600
 PY       := python3
 SRC      := $(wildcard src/*.asm src/*.inc src/rooms/*.inc $(GAME)/src/rooms/*.inc $(KIT)/src/*.inc)
-TABLES   := $(GEN)/font.inc $(GEN)/start.inc $(GEN)/hudtab.inc
+TABLES   := $(GEN)/font.inc $(GEN)/start.inc $(GEN)/hudtab.inc $(GEN)/qrtab.inc
 SLICES   := 16
 CHECK    := $(HOME)/.claude/skills/atari-2600/scripts/check.mjs
 
@@ -24,6 +24,10 @@ $(GEN)/font.inc: $(KIT)/tools/make_font.py
 $(GEN)/start.inc: $(GAME)/tools/gen.py ../look-test/tools/board.py ../model/game.py ../model/rivals.py
 	@mkdir -p $(GEN)
 	$(PY) $(GAME)/tools/gen.py $(GEN)
+# The QR code's: the empty code, and what its sums need.
+$(GEN)/qrtab.inc: tools/send.py tools/qr.py tools/report.py tools/screen.py ../model/game.py
+	@mkdir -p $(GEN)
+	$(PY) tools/send.py $@
 $(GEN)/hudtab.inc: tools/screen.py $(GAME)/tools/gen.py ../model/game.py
 	@mkdir -p $(GEN)
 	$(PY) tools/screen.py $(GEN)
@@ -37,6 +41,7 @@ $(ROM): $(SRC) $(TABLES)
 
 test: $(ROM)
 	$(PY) tests/test_colour.py
+	$(PY) tests/test_report.py
 
 run: $(ROM)
 	stella -bs 3E $(ROM)

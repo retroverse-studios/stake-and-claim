@@ -95,6 +95,14 @@ BoardInit
         inx                     ; and nobody has explored this turn
         inx
         jsr BoardWr
+        ldx #V_LAZY
+        jsr BoardWr
+        bit SET                 ; with no fog both have seen the whole land
+        bpl .fog
+        lda #$C0
+.fog    dex                     ; (V_ALL)
+        jsr BoardWr
+        lda #0
         ldx #V_ST+15            ; and the report card's counts start at 0
 .st     jsr BoardWr
         dex
@@ -231,7 +239,7 @@ BoardWork
         bne .did
         lda SCAN                ; still thinking. If it has just explored, which is free, and
         cmp #$FF                ; starts to think again, the cursor may have moved: draw
-        beq .all
+        beq .lookd
         rts
 .did    ldx #V_BSQ              ; it has moved
         jsr BoardRd
@@ -262,6 +270,13 @@ BoardWork
 .tap    jsr BoardTap
 .all    jmp BoardAll
 .out    rts
+.lookd  lda #0                  ; it explored: log it
+        sta MSEL
+        ldx #V_BSQ
+        jsr BoardRd
+        tax
+        jsr BoardLog
+        jmp .all
 
 ; The switches.
 ; Left difficulty at A: filled. The board's lines take turns, so a picture
@@ -382,7 +397,13 @@ BoardInput
         cmp #2
         bcs .next
         jmp BoardTurnStat
-.next   FAR RulesNext           ; and a frame later it is the other player's
+.next   ldx #V_LAZY             ; and if nothing was done in it, was there anything to do?
+        jsr BoardRd
+        tay
+        beq .pass
+        FAR RulesLazy
+        rts
+.pass   FAR RulesNext           ; and a frame later it is the other player's
         jmp BoardAll
 .count  cmp #4
         bne .count2
@@ -736,10 +757,10 @@ BoardBump
         adc #1
         jmp BoardWr
 
-; BoardStat: count choice MSEL, which the player has just made on square X.
+; BoardStat: count choice MSEL, which the player has just made on square X, and log it.
         SUBROUTINE
 BoardStat
-        stx TMPX
+        jsr BoardLog
         lda MSEL
         cmp #5
         bne .n5
@@ -765,43 +786,78 @@ BoardStat
         asl
         adc #ST_FRICH
         bne BoardBump
-.idle   lda PLAYER              ; the turn ended with nothing done. Could the store have
-        clc                     ; paid for a claim or a farm? Each costs one more for
-        adc #V_CNT1-1           ; every three squares held
-        tax
-        jsr BoardRd
-        ldy #0
-.d      cmp #3
-        bcc .t
-        sbc #3
-        iny
-        bne .d
-.t      sty TMP
-        ldx PLAYER
-        tya
-        clc
-        adc #R_CLAIM_BASE
-        sta TMPX
-        lda FOOD-1,x
-        cmp TMPX
-        bcs .waste
-        tya
-        clc
-        adc #R_FARM_COST
-        sta TMPX
-        lda GOLD-1,x
-        cmp TMPX
-        bcc .out
-.waste  lda #ST_IDLE
-        bne BoardBump
+.idle   lda #NSQUARES           ; the turn ended with nothing done. Was there something to do?
+        ldx #V_LAZY             ; RulesLazy asks, a few squares a frame
+        jmp BoardWr
 .out    rts
 
+; BoardLog: choice MSEL, made on square X, goes into the log the report is
+; made of. Keeps the square in TMPX.
+        SUBROUTINE
+BoardLog
+        stx TMPX
+        lda TURN
+        asl
+        adc PLAYER              ; (carry clear) 3 for the first turn, and one more for each
+        sta TMP
+        ldx #V_LAST
+        jsr BoardWr
+        lda TMPX
+        ldy MSEL
+        beq .look
+        cpy #6
+        bcc .did
+        lda #0                  ; nothing done
+        beq .move
+.did    adc LogWhat-1,y         ; (carry clear)
+.move   pha
+        lda TMP
+        clc
+        adc #L_MOVE-3
+        tax
+        pla
+        jsr BoardWr
+        ldx #V_XPL              ; and if there was no look round first, was there anything to find?
+        jsr BoardRd
+        lsr
+        bcs .out
+        ldx #V_ALL
+        jsr BoardRd
+        ldy PLAYER
+        and BoardSee-1,y
+        beq .none
+        lda #$80
+        bne .look
+.none   lda #$40
+.look   pha
+        lda TMP
+        clc
+        adc #L_LOOK-3
+        tax
+        pla
+        jmp BoardWr
+.out    rts
+LogWhat .byte 1, 49, 97, 145, 193
+
 ; BoardTurnStat: the turn that is ending had a look round, or it had none
-; though something is still unseen. A is V_XPL's byte: 1 for a look.
+; though something is still unseen. A is V_XPL's byte: 1 for a look. And
+; which players have seen the whole land now, for the turn to come.
         SUBROUTINE
 BoardTurnStat
         pha
         ora #2                  ; counted
+        jsr BoardWr
+        lda #$C0
+        sta TMP
+        ldx #NSQUARES-1
+.s      jsr BoardRd
+        and TMP
+        sta TMP
+        beq .e
+        dex
+        bpl .s
+.e      lda TMP
+        ldx #V_ALL
         jsr BoardWr
         pla
         beq .none
@@ -809,21 +865,16 @@ BoardTurnStat
         jmp BoardBump
 .none   ldy PLAYER
         lda BoardSee-1,y
-        sta TMP
-        ldx #NSQUARES-1
-.s      jsr BoardRd
         and TMP
-        beq .miss
-        dex
-        bpl .s
-        rts
-.miss   lda #ST_MISS
+        bne .out
+        lda #ST_MISS
         jmp BoardBump
+.out    rts
 BoardSee .byte $40, $80
 
-; BoardOver: the game is over. Its tune plays, and fire shows the report
-; card: the stores go to the board's RAM for it, and WINNER's top bit tells
-; the title's room.
+; BoardOver: the game is over. Its tune plays, and fire brings the menu: the
+; stores go to the board's RAM for the report card, and WINNER's top bit
+; tells the title's room.
         SUBROUTINE
 BoardOver
         ldx SCAN                ; the tune: a note every TUNE_FRAMES frames

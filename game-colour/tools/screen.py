@@ -390,7 +390,7 @@ FONT = {
     "G": "### #.. #.# #.# ###", "H": "#.# #.# ### #.# #.#", "I": "### .#. .#. .#. ###",
     "K": "#.# #.# ##. #.# #.#", "L": "#.. #.. #.. #.. ###",
     "M": "#...# ##.## #.#.# #...# #...#", "N": "#..# ##.# #.## #..# #..#",
-    "O": "### #.# #.# #.# ###", "P": "### #.# ### #.. #..", "R": "### #.# ##. #.# #.#",
+    "O": "### #.# #.# #.# ###", "P": "### #.# ### #.. #..", "Q": "### #.# #.# ### ..#", "R": "### #.# ##. #.# #.#",
     "S": "### #.. ### ..# ###", "T": "### .#. .#. .#. .#.", "U": "#.# #.# #.# #.# ###",
     "V": "#.# #.# #.# #.# .#.", "W": "#...# #...# #.#.# ##.## #...#",
     "X": "#.# #.# .#. #.# #.#", "Y": "#.# #.# .#. .#. .#.",
@@ -438,13 +438,18 @@ def picture_rows(pics, word=""):
     return rows
 
 
+OVER_WORDS = ["REPORT CARD", "QR CODE", "NEW GAME"]      # the menu after a game
+
+
 # Every line of small letters there is. A line is up to 48 dots.
 TEXTS = ([[""] * 5, text_rows("START"), text_rows("SETTINGS"), picture_rows([PERSON]), picture_rows([PERSON, PERSON]),
           text_rows("EASY"), text_rows("NORMAL"), text_rows("HARD"), text_rows("FOG ON"), text_rows("FOG OFF"),
           text_rows("SOUND ON"), text_rows("SOUND OFF")]
-         + [text_rows(word) for pic, word in ANIM] + [text_rows(n) for n in LAND_NAMES])
+         + [text_rows(word) for pic, word in ANIM] + [text_rows(n) for n in LAND_NAMES]
+         + [text_rows(w) for w in OVER_WORDS])
 TX_START, TX_SETTINGS, TX_ONE, TX_EASY, TX_FOG, TX_SOUND, TX_ANIM = 1, 2, 3, 5, 8, 10, 12
 TX_LAND = TX_ANIM + len(ANIM)
+TX_OVER = TX_LAND + NLANDS
 SLOTS, SLOT_LINES, SLOT_GAP = 5, 14, 4
 NAME_LINES = 4 * ROW_LINES
 TEXT_X = 56                             # where the 48 dots start, in colour clocks
@@ -463,7 +468,7 @@ def centred(rows):
 # the cartridge, each in a cell of 4 dots, 12 to a line.
 CARD_CHARS = " 0123456789/+ABCDEFGHIKLMNOPQRSTUVWY"
 CARD_FONT = dict(FONT, M="#.# ### ### #.# #.#", N="##. #.# #.# #.# #.#", W="#.# #.# ### ### #.#",
-                 Q="### #.# #.# ### ..#", **{"/": "..# ..# .#. #.. #..", "+": "... .#. ### .#. ...", " ": "... ... ... ... ..."},
+                 **{"/": "..# ..# .#. #.. #..", "+": "... .#. ### .#. ...", " ": "... ... ... ... ..."},
                  **{str(d): DIGITS[d] for d in range(10)})
 CARD_WORDS = ["RED", "BLUE", "WON", "LOST", "A DRAW", "LOOKED", "IDLE", "RICH", "HOME TAKEN", "BY SQUARES",
               "BY STORES", "ALL LEVEL", "SQUARES", "FOOD", "GOLD"] + M.TIPS
@@ -493,7 +498,7 @@ def card_rows(line):
 
 class Title:
     """What the title's pages show. Page 2 is the report card: card is
-    (the game, the realm, which half)."""
+    (the game, the realm, which half). Page 4 is the menu after a game."""
 
     def __init__(self, set_byte=0, opt=0, item=0, page=0, card=None):
         self.set, self.opt, self.item, self.page = set_byte, opt, item, page
@@ -521,7 +526,9 @@ class Title:
             return (0, "WE"[self.card[1] - 1] if n == 0 else "g" if n == 4 else "N")
         shade = lambda o: "N" if self.opt == o else "D"       # noqa: E731
         if self.page == 0:
-            return [(0, " "), (TX_START, shade(0)), (TX_SETTINGS, shade(1)), (0, " "), (TX_ANIM + self.item, "g")][n]   # (3 is the picture)
+            return [(0, " "), (TX_START, shade(0)), (TX_SETTINGS, shade(1)), (0, "D"), (TX_ANIM + self.item, "g")][n]   # (3 is the picture)
+        if self.page == 4:
+            return [(0, " "), *((TX_OVER + k, shade(k)) for k in range(3)), (0, "g")][n]
         return [(TX_ONE + (self.who == 2), shade(0)),
                 (0 if self.who == 2 else TX_EASY + (self.who + 1) % 4, shade(1)),
                 (TX_FOG + bool(self.set & SET_FOG_OFF), shade(2)),
@@ -687,13 +694,13 @@ def write_title(out):
         f.write("; Made by tools/screen.py, for the title's words' slice.\n")
         f.write("; Every line of small letters, 30 bytes each: for each of the six players' bytes, five rows.\n")
         f.write("; Nothing, START, SETTINGS, one person, two, EASY, NORMAL, HARD, FOG ON, FOG OFF, SOUND ON,\n")
-        f.write("; SOUND OFF, the pictures and their words, the lands' names.\n")
+        f.write("; SOUND OFF, the pictures and their words, the lands' names, the menu after a game.\n")
         for n, rows in enumerate(TEXTS):
             f.write("Tx%-2d    .byte %s\n" % (n, dotbytes(text_bytes(rows))))
         f.write("TxLo    .byte %s\n" % ", ".join("<Tx%d" % n for n in range(len(TEXTS))))
         f.write("TxHi    .byte %s\n" % ", ".join(">Tx%d" % n for n in range(len(TEXTS))))
-        f.write("TX_START = %d\nTX_SETTINGS = %d\nTX_ONE  = %d\nTX_EASY = %d\nTX_FOG  = %d\nTX_SOUND = %d\nTX_ANIM = %d\nTX_LAND = %d\n"
-                % (TX_START, TX_SETTINGS, TX_ONE, TX_EASY, TX_FOG, TX_SOUND, TX_ANIM, TX_LAND))
+        f.write("TX_START = %d\nTX_SETTINGS = %d\nTX_ONE  = %d\nTX_EASY = %d\nTX_FOG  = %d\nTX_SOUND = %d\nTX_ANIM = %d\nTX_LAND = %d\nTX_OVER = %d\n"
+                % (TX_START, TX_SETTINGS, TX_ONE, TX_EASY, TX_FOG, TX_SOUND, TX_ANIM, TX_LAND, TX_OVER))
 
 
 def write_card(out):

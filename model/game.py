@@ -292,9 +292,8 @@ class Game:
         self.gold[p] -= gold
 
         st = self.stats[p]
-        if action == PASS and (self.food[p] >= self.claim_cost(p)
-                               or self.gold[p] >= self.build_cost(p, BUILD_FARM)):
-            st["idle"] += 1           # the store could have paid for a claim or a farm
+        if action == PASS and any(m[0] not in (EXPLORE, PASS) for m in self.moves(p)):
+            st["idle"] += 1           # there was something to do, and the store could pay for it
         elif action == BUILD_FARM:
             st["farm"] += 1
             st["farm_rich"] += self.land[y][x] == PLAIN
@@ -361,7 +360,7 @@ class Game:
 STATS = ["look", "miss", "idle", "took", "farm", "farm_rich", "mine", "mine_rich"]
 TIPS = ["WELL PLAYED", "TRY AGAIN", "NEVER IDLE", "LOOK AROUND", "BUILD FORTS", "FARM PLAINS",
         "MINE HILLS", "SPEND GOLD", "MORE MINES"]
-TIP_IDLE = 3            # turns thrown away
+TIP_IDLE = 3            # turns thrown away, though there was something to do
 TIP_MISS = 5            # looks not taken, when they are more than the looks taken
 TIP_LOST = 3            # squares lost by force, over those taken
 TIP_POOR = 3            # farms off the plain, or mines off the hill

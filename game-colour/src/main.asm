@@ -17,6 +17,10 @@ SL_TITLE        = 3             ; room 0: the title screen, where the players an
 SL_WORDS        = 4             ; the title's words, reached through FARW
 SL_CARD         = 5             ; the report card's lines, reached the same way
 
+SL_CODE         = 6             ; the report's QR code: its screen and its squares (code.inc),
+SL_PACK         = 7             ; what it says (pack.inc),
+SL_MESS         = 8             ; and that as the code's message (message.inc)
+
 KIT_NO_MULTIPLY     = 1         ; parts of the kit this cartridge does not use
 KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
@@ -25,11 +29,14 @@ KIT_KEEP_SELECT     = 1
 
         include "kit_defs.inc"
         include "consts.inc"
+        include "qrtab.inc"
 
 ROOM_TITLE      = 0
 ROOM_BOARD      = 1
+ROOM_CODE       = 2
 RAM_BOARD       = 1             ; the RAM bank that holds the board, a byte a square
 RAM_DL          = 2             ; and the one the display routine reads
+RAM_QR          = 3             ; and the one the QR code is worked out in
 NSQUARES        = 48
 HOME1           = 40            ; the home squares: A6, player 1's, and H1, player 2's
 HOME2           = 7
@@ -55,11 +62,23 @@ V_NOTE          = 55            ; what the computer just did. Bit 7 set: somethi
 V_GUARD         = 56            ; 1: the sharp rival wants a fort beside its home
 V_XPL           = 57            ; 1: the player has explored this turn. One explore a turn is free.
                                 ; Bit 1: the turn that is ending has been counted for the report card
+V_ALL           = 58            ; which players had seen the whole land when this turn began: $40 player 1, $80 player 2
+V_LAZY          = 59            ; the turn is ending with nothing done: how many squares are still to be asked
+                                ; whether something could have been done there (lazy.inc). 0: not, or it is known
+V_LAST          = 60            ; the last turn in the log: twice the turn's number and the player's
+; The log: every move of the game, for the report's QR code (pack.inc). A byte for each turn of each player:
+L_LOOK          = 96            ; the square they looked round first. $40 none, $80 they had seen it all
+L_MOVE          = 176           ; and what ended the turn. 0 nothing, or 1 + 48 times what (0 claim, 1 farm, 2 mine,
+                                ; 3 fort, 4 attack) + the square
+        IF (L_LOOK + 2*TURNS > L_MOVE) || (L_MOVE + 2*TURNS > 256)
+            ECHO "the log has no room for this many turns"
+            ERR
+        ENDIF
 ; The report card's counts: eight for player 1 from V_ST, then player 2's.
 V_ST            = 64
 ST_LOOK         = 0             ; turns with a look round
 ST_MISS         = 1             ; turns without, with something still unseen
-ST_IDLE         = 2             ; turns ended with nothing done, when the store could pay for a claim or a farm
+ST_IDLE         = 2             ; turns ended with nothing done, when there was something to do and the means to do it
 ST_TOOK         = 3             ; squares taken by force
 ST_FARM         = 4             ; farms built,
 ST_FRICH        = 5             ; and those of them on plain
@@ -202,6 +221,8 @@ HT3     = pbuf+23
 HX      = pbuf+12
 MM      = pbuf+24               ; the menu's pictures that show, as bits of its four bytes
 
+        include "code_zp.inc"
+
 ; FAR label: call a routine in the rules' slice.
         MAC FAR
         lda #<{1}
@@ -222,13 +243,13 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         jsr FarCall
         ENDM
 
-; FARW label: call a routine in slice Y, from the title's.
+; FARW label: call a routine in slice Y.
         MAC FARW
         lda #<{1}
         sta FJ
         lda #>{1}
         sta FJ+1
-        jsr FarWords
+        jsr FarCall
         ENDM
 
         seg code
@@ -243,6 +264,7 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         rorg $F000
         include "rooms/rules.inc"
         include "rooms/rival.inc"
+        include "rooms/lazy.inc"
         include "start.inc"
         ECHO "slice 1, the rules:", [$F800 - *]d, "bytes free"
 
@@ -268,6 +290,7 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
         org SL_CARD * $800
         rorg $F000
         include "rooms/card.inc"
+        include "rooms/change.inc"
         include "cardtab.inc"
         ECHO "slice 5, the report card:", [$F800 - *]d, "bytes free"
         IF CardSlot != WordsSlot
@@ -275,8 +298,20 @@ MM      = pbuf+24               ; the menu's pictures that show, as bits of its 
             ERR
         ENDIF
 
-        org 6 * $800
+        org SL_CODE * $800
         rorg $F000
-        ds (SLICES - 7) * $800, $FF
+        include "rooms/code.inc"
+
+        org SL_PACK * $800
+        rorg $F000
+        include "rooms/pack.inc"
+
+        org SL_MESS * $800
+        rorg $F000
+        include "rooms/message.inc"
+
+        org 9 * $800
+        rorg $F000
+        ds (SLICES - 10) * $800, $FF
 
         include "kit_fixed.inc"

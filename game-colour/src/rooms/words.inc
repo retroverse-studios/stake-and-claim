@@ -9,7 +9,16 @@ WordsSlot
         ldx HT2
         ldy #0                  ; Y = which line of letters. 0: nothing
         lda Q+3
-        bne .set
+        beq .title
+        lsr
+        bcs .set
+        dex                     ; the menu after a game: its three lines are the middle ones
+        cpx #3
+        bcs .have
+        txa
+        adc #TX_OVER            ; (carry clear)
+        bne .ay
+.title
         cpx #1                  ; the title: START, SETTINGS, and a picture with its word
         bne .t2
         ldy #TX_START

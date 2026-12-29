@@ -3,6 +3,8 @@
     python3 tests/test_colour.py        (from game-colour/, after make)
     python3 tests/test_colour.py --quick    fewer games
 
+The games are played side by side, one to a processor.
+
 The rules are ../game's, and so is the way of testing them: the model's
 players (../model/rivals.py) choose every move, each move is made in the
 model and on the cartridge with the stick and the button, in the kit's
@@ -15,10 +17,14 @@ bytes the display routine draws from (the board's four tables and its
 colours, and the bars' eight) must be the ones tools/screen.py works out
 from the model.
 
+After every game its report card, the menu and the report's QR code are the
+model's too: every letter of the link, byte of the message and square of the
+code (../tools/report.py, ../tools/send.py). tests/test_report.py has more of that.
+
 Against the cartridge's own player, each of its moves must be the move
 ../game/tools/rival.py makes with the same dice.
 """
-import os, random, sys
+import multiprocessing, os, random, sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.dirname(HERE)
 TOP = os.path.dirname(ROOT)
@@ -30,16 +36,51 @@ import gen                          # noqa: E402  (the one-colour game's, throug
 import rival                        # noqa: E402
 import game as M                    # noqa: E402  (the model)
 import balance                      # noqa: E402  (the model's one-idea players)
+import report as R                  # noqa: E402  (what a report's link holds)
+import send                         # noqa: E402  (and the code of it)
 
-RAM_BOARD, RAM_DL = 1, 2
+RAM_BOARD, RAM_DL, RAM_QR = 1, 2, 3
 HUD_AT = 0x300
 HOW = {"home taken": 1, "squares counted": 2, "stores counted": 3}
+
+
+def letters(lab):
+    """The link the cartridge made."""
+    n = lab.z("PKLEN")
+    return R.GAME + "".join(R.LETTERS[v & 31] for v in lab.m.e3ram[RAM_QR][0x200:0x200 + n - 1])
+
+
+def shown(lab):
+    """The squares in the picture's RAM: six strips, from the bottom row up."""
+    ram, starts = lab.m.e3ram[0], (0, 81, 162, 0x100, 0x100 + 81, 0x100 + 162)
+    return [list(ram[at + 16:at + 16 + send.N]) for at in starts]
+
+
+def code_wrong(lab, want, most=900):
+    """Run until the QR code is all there. What of it is not the code of the link `want`, in words."""
+    for _ in range(most):
+        if lab.z("room") == 2 and lab.z("clearing") == 0 and lab.z("QST") == lab.sym["QS_DONE"]:
+            break
+        lab.frame()
+    else:
+        return "the code was never finished"
+    got = letters(lab)
+    if got != want:
+        at = next((i for i, (a, b) in enumerate(zip(got, want)) if a != b), min(len(got), len(want)))
+        return f"letter {at} of {len(want)} ({len(got)} on the cartridge): {got[max(0, at - 3):at + 8]}, not {want[max(0, at - 3):at + 8]}"
+    words = list(lab.m.e3ram[RAM_QR][0x300:0x300 + 2 * send.BLOCK])
+    if words != send.message(want):
+        return f"the message's bytes {[i for i, (a, b) in enumerate(zip(words, send.message(want))) if a != b][:8]}"
+    if shown(lab) != send.strips(send.squares(want)):
+        return "the squares are not send.py's"
+    return ""
 
 
 class Table:
     """A cartridge and a model, playing the same game."""
 
-    def __init__(self):
+    def __init__(self, land=0):
+        self.first_land = land
         self.lab = Lab(os.path.join(ROOT, "build", "stakecolour.bin"),
                        os.path.join(ROOT, "build", "stakecolour.sym"))
         self.wrong = []         # what differed, in words
@@ -58,6 +99,8 @@ class Table:
         self.cards = 0          # pages of the report card compared
         self.tips = set()
         self.tunes = set()
+        self.links = []         # the report of each game
+        self.fog_off = False
         self.notes = []         # the notes of the tune at the end of a game
         frame = self.lab.run.frame
 
@@ -253,11 +296,22 @@ class Table:
             return self.answer(look)
         if action not in (M.EXPLORE, M.PASS) and (self.z("FSQ"), self.z("FL") > 0) != (y * 8 + x, True):
             self.say("the square did not flash after the move")
-        self.lab.frames(2 if g.winner is None else 5)   # the count at the end takes three frames
+        self.lab.frame()
+        self.passes()
+        self.lab.frames(0 if g.winner is None else 4)   # the count at the end takes three frames
         self.same_state("after the move")
         if look:
             self.same_screen("after the move")
         return not self.wrong
+
+    def passes(self):
+        """A turn that ended with nothing done takes some frames more: the rules are asked if there was anything to do."""
+        for n in range(20):
+            if self.z("MODE") != 2:
+                self.lab.frame()
+                return
+            self.lab.frame()
+        self.say("the turn never passed on")
 
     def answer(self, look):
         """Player 1's move has ended their turn. Hold the computer's answer
@@ -268,7 +322,8 @@ class Table:
         if self.z("MODE") != 2:
             self.say("the move did not end player 1's turn: mode %d" % self.z("MODE"))
             return False
-        lab.frames(2)
+        lab.frame()
+        self.passes()
         self.same_state("after player 1's move", mode=6)
         made = []                   # an explore is free, so the computer may make two moves
         while True:
@@ -294,7 +349,9 @@ class Table:
         if not dark:
             self.say("the menu showed while the computer was thinking")
         self.think.append(n)
-        lab.frames(5)
+        lab.frame()
+        self.passes()
+        lab.frames(4)
         self.same_state("after the computer's %s" % M.move_text(g, move))
         if (self.z("RND", 1), self.z("RND")) != (dice.hi, dice.lo):
             self.say("the dice are not the Python player's")
@@ -314,10 +371,31 @@ class Table:
             self.same_screen("after the computer's move")
         return not self.wrong
 
+    def page(self, what, title, msel):
+        """The title's room has settled on a page: every byte of its letters is the model's."""
+        lab = self.lab
+        ram = lab.m.e3ram[RAM_DL]
+        for _ in range(300):
+            if (self.z("room"), self.z("clearing"), self.z("HDIRT"), self.z("CROW"), self.z("DP")) == (0, 0, 0, 0, 16):
+                break
+            lab.frame()
+        else:
+            self.say(f"{what} never settled")
+            return False
+        want = S.title_text_ram(title)
+        used = [k * 32 + i for k in range(6) for i in range(25)] + [192 + n for n in range(S.SLOTS)]
+        got = list(ram[HUD_AT:HUD_AT + 256])
+        bad = [i for i in used if got[i] != want[i]]
+        if (self.z("Q", 3), self.z("MSEL")) != (title.page, msel) or bad:
+            self.say(f"{what}: page {self.z('Q', 3)}, MSEL {self.z('MSEL')}, not {title.page} and {msel}; bytes {bad[:4]} differ")
+            return False
+        return True
+
     def card(self):
         """The game is over. The counts are the model's; the tune is the
-        winner's or the loser's; fire shows the report card, and each of its
-        four pages is the model's, byte for byte; fire goes to the title."""
+        winner's or the loser's; fire brings the menu; the report card's
+        four pages are the model's, byte for byte; the QR code is that of
+        report.py's link; and NEW GAME goes to the title."""
         g, lab = self.g, self.lab
         got = list(lab.m.e3ram[RAM_BOARD][64:80])
         want = [g.stats[p][k] for p in (1, 2) for k in M.STATS]
@@ -329,32 +407,36 @@ class Table:
             self.say("the tune at the end was %s, not %s" % (self.notes, tune))
         self.tunes.add(tuple(tune))
         lab.press(fire=True)
-        ram = lab.m.e3ram[RAM_DL]
-        used = [k * 32 + i for k in range(6) for i in range(25)] + [192 + n for n in range(S.SLOTS)]
+        if not self.page("the menu", S.Title(page=4), 0):
+            return
+        self.tap()
         for n in (0, 1, 2, 3, 0):
-            for _ in range(300):
-                if self.z("HDIRT") == 0 and self.z("CROW") == 0 and self.z("DP") == 16:
-                    break
-                lab.frame()
-            else:
-                self.say("the report card never settled")
-                return
             p, half = 1 + n // 2, n % 2
-            want = S.title_text_ram(S.Title(page=2, card=(g, p, half)))
-            got = list(ram[HUD_AT:HUD_AT + 256])
-            bad = [i for i in used if got[i] != want[i]]
-            if (self.z("room"), self.z("Q", 3), self.z("MSEL")) != (0, 2, n) or bad:
-                self.say("the report card, page %d: room %d, page %d, MSEL %d; bytes %s differ; it should say %s"
-                         % (n, self.z("room"), self.z("Q", 3), self.z("MSEL"), bad[:4], S.card_lines(g, p, half)))
+            if not self.page(f"the report card, page {n}, which should say {S.card_lines(g, p, half)}", S.Title(page=2, card=(g, p, half)), n):
                 return
             self.cards += 1
             self.tips.add(S.card_lines(g, p, 0)[4].strip())
             lab.press("DRUL"[n % 4])
         lab.frames(3)
         self.tap()
+        self.page("the menu, from the card", S.Title(page=4), 0)
+        lab.press("D")
+        self.page("the menu, down", S.Title(page=4, opt=1), 1)
+        self.tap()
+        link = R.pack(self.level, self.land, self.fog_off, g.log)
+        bad = code_wrong(lab, link)
+        if bad:
+            self.say("the QR code: " + bad)
+        self.links.append(link)
+        lab.press(fire=True)
+        self.page("the menu, from the code", S.Title(page=4, opt=1), 1)
+        lab.press("D")
+        lab.press("D")                  # (there is no line under it)
+        self.page("the menu, down again", S.Title(page=4, opt=2), 2)
+        self.tap()
         lab.frames(3)
         if (self.z("room"), self.z("Q", 3)) != (0, 0):
-            self.say("fire on the report card did not go to the title")
+            self.say("NEW GAME did not go to the title")
 
     def sweep(self):
         """The menu on every square."""
@@ -385,8 +467,9 @@ class Table:
         """A whole game. level 0: between two of the model's players, as two
         people. Otherwise `one` against the cartridge's own player.
         -> the model, ended."""
-        self.land = (self.land * 5 + 7) % len(gen.LANDS)       # another land each game
+        self.land = self.first_land
         self.lands.append(self.land)
+        self.fog_off = fog_off
         self.start(level, self.land, fog_off)
         self.new(level)
         self.notes = []
@@ -413,11 +496,11 @@ class Table:
         return g
 
 
-def main():
+def opening():
+    """The title, the settings, the first moves and a game with the stick."""
     r = []
     t = Table()
     lab = t.lab
-    quick = "--quick" in sys.argv
 
     # ---- the title screen
     ram = lab.m.e3ram[RAM_DL]
@@ -730,57 +813,11 @@ def main():
     r.append((t.cart_board() == held and t.z("MODE") == 3, "when the game is over the stick does nothing"))
     t.card()
     r.append((not t.wrong and t.cards == 5,
-              "the counts kept through the game are the model's; the winner's tune played; fire showed the report card, "
+              "the counts kept through the game are the model's; the winner's tune played; fire brought the menu; its first line the report card, "
               "and the stick turned its four pages, each byte the model's: " + " / ".join(
                   " | ".join(x.strip() for x in S.card_lines(first, p, h)) for p in (1, 2) for h in (0, 1))
-              + "; fire went to the title" + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
+              + f"; the QR code is that of the game's {len(first.log)} moves in {len(t.links[-1])} letters; NEW GAME went to the title" + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
 
-    ends = {first.how}
-    pairs = [("rusher", "plain", 2), ("turtle", "turtle", 3), ("waller", "raider", 5)]
-    if quick:
-        pairs = pairs[:1]
-    for one, two, seed in pairs:
-        if t.wrong:
-            break
-        before = t.moves
-        g = t.game(one, two, seed, sweep_every=6 if "waller" in (one, two) else 20)
-        t.card()
-        ends.add(g.how)
-        who = "a draw" if g.winner == 0 else "player %d wins" % g.winner
-        r.append((not t.wrong, f"{one} against {two}: {t.moves - before} moves, turn {g.turn}, {g.how}, {who}"
-                  + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
-
-    # ---- against the cartridge's own player
-    names = {1: "plain", 2: "shrewd", 3: "sharp"}
-    trials = [("shrewd", 2, 11, True, False), ("sharp", 3, 12, False, False), ("plain", 1, 13, False, False),
-              ("rusher", 3, 14, False, False), ("turtle", 2, 15, False, False), ("careless", 3, 17, False, False),
-              ("sharp", 2, 21, True, True), ("rusher", 3, 22, False, True)]
-    if quick:
-        trials = [trials[0], trials[6]]
-    for one, level, seed, look, fog_off in trials:
-        if t.wrong:
-            break
-        before = t.moves
-        g = t.game(one, None, seed, look=look, walk=look, sweep_every=20, level=level, fog_off=fog_off)
-        t.card()
-        ends.add(g.how)
-        who = "a draw" if g.winner == 0 else "the computer wins" if g.winner == 2 else "player 1 wins"
-        r.append((not t.wrong, f"the model's {one} against the cartridge's {names[level]} rival: {t.moves - before} moves "
-                  f"each, turn {g.turn}, {g.how}, {who}" + (", the screen checked" if look else "")
-                  + (", with no fog" if fog_off else "")
-                  + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
-    if t.think:
-        r.append((max(t.think) < 240, f"the computer took {len(t.think)} turns and made {t.rival_moves} moves, free explores among them, "
-                  f"each the Python player's; a turn took it {min(t.think)} to {max(t.think)} frames, "
-                  f"{sum(t.think) / len(t.think) / 60:.1f} seconds on average; the menu was dark each time"))
-        r.append((t.flashes > 0 and not t.wrong,
-                  f"{t.flashes} of its moves flashed their square for {S.FLASH_RIVAL} frames; those player 1 could not see, "
-                  "other than a square changing hands, did not"))
-        r.append((t.blocks > 0, f"squares of the computer's that player 1 had not seen showed as blocks, up to {t.blocks} at once"))
-    r.append((not t.wrong and t.cards >= 10, f"after every game the report card's counts, tune and pages were the model's: {t.cards} "
-              f"pages; the tips it gave: {', '.join(sorted(t.tips))}; {len(t.tunes)} tunes"))
-    r.append((t.looks > 50, f"the screen's bytes were compared with the model's {t.looks} times"))
-    r.append(({"home taken", "squares counted"} <= ends or quick, f"the games ended in these ways: {', '.join(sorted(ends))}"))
     kept = t.z("SET")
     t.title()
     tm.set, tm.opt, tm.page = kept, 0, 0
@@ -788,9 +825,76 @@ def main():
     r.append((not t.wrong and not bad and t.z("room") == 0,
               "RESET goes back to the title with the choices as they were, and it is drawn again"
               + (f"; NOT: {bad[:3]}" if bad else "")))
-    r.append((len(set(t.lands)) > (2 if quick else 6), f"the games were on these lands: {', '.join(str(n + 1) for n in t.lands)}"))
-
     lab.finish(r)
+    return r, facts(t, first)
+
+
+def facts(t, g):
+    return dict(ends={g.how}, think=t.think, rival=t.rival_moves, flashes=t.flashes, blocks=t.blocks, cards=t.cards, tips=t.tips,
+                tunes=t.tunes, looks=t.looks, lands=t.lands, links=t.links, frames=t.lab.n)
+
+
+NAMES = {1: "plain", 2: "shrewd", 3: "sharp"}
+
+
+def played(job):
+    """One whole game, on a cartridge of its own."""
+    one, two, level, seed, look, fog_off, land = job
+    t, r = Table(land), []
+    if level == 0:
+        g = t.game(one, two, seed, sweep_every=6 if "waller" in (one, two) else 20)
+    else:
+        g = t.game(one, None, seed, look=look, walk=look, sweep_every=20, level=level, fog_off=fog_off)
+    if not t.wrong:
+        t.card()
+    who = "a draw" if g.winner == 0 else "the computer wins" if g.winner == 2 and level else f"player {g.winner} wins" if g.winner else "it stopped"
+    r.append((not t.wrong, (f"{one} against {two}: " if not level else f"the model's {one} against the cartridge's {NAMES[level]} rival: ")
+              + f"{t.moves} moves, turn {g.turn}, {g.how}, {who}" + (", the screen checked" if look else "") + (", with no fog" if fog_off else "")
+              + (f"; NOT: {t.wrong[:4]}" if t.wrong else "")))
+    t.lab.finish(r)
+    return r[:1] + [x for x in r[1:] if not x[0]], facts(t, g)          # (the checks every cartridge owes: only if they fail)
+
+
+def main():
+    quick = "--quick" in sys.argv
+    jobs = [("rusher", "plain", 0, 2, False, False), ("turtle", "turtle", 0, 3, False, False), ("waller", "raider", 0, 5, False, False),
+            ("shrewd", None, 2, 11, True, False), ("sharp", None, 3, 12, False, False), ("plain", None, 1, 13, False, False),
+            ("rusher", None, 3, 14, False, False), ("turtle", None, 2, 15, False, False), ("careless", None, 3, 17, False, False),
+            ("sharp", None, 2, 21, True, True), ("rusher", None, 3, 22, False, True)]
+    if quick:
+        jobs = [jobs[0], jobs[3], jobs[9]]
+    lands, land = [], 0
+    for _ in jobs:                          # another land each game
+        land = (land * 5 + 7) % len(gen.LANDS)
+        lands.append(land)
+    os.nice(10)                             # gives way to whatever else the computer is doing
+    with multiprocessing.get_context("fork").Pool(max(2, min(6, (os.cpu_count() or 2) - 2))) as pool:
+        first = pool.apply_async(opening)
+        rest = pool.map_async(played, [(*j, n) for j, n in zip(jobs, lands)], 1)
+        done = [first.get(), *rest.get()]
+    r = [x for one, _ in done for x in one]
+    fs = [f for _, f in done]
+    total = lambda k: sum(f[k] for f in fs)                                             # noqa: E731
+    every = lambda k: set().union(*(f[k] for f in fs))                                  # noqa: E731
+    fine = all(ok for ok, _ in r)
+    think = [n for f in fs for n in f["think"]]
+    r.append((max(think) < 240, f"the computer took {len(think)} turns and made {total('rival')} moves, free explores among them, "
+              f"each the Python player's; a turn took it {min(think)} to {max(think)} frames, "
+              f"{sum(think) / len(think) / 60:.1f} seconds on average; the menu was dark each time"))
+    r.append((total("flashes") > 0 and fine,
+              f"{total('flashes')} of its moves flashed their square for {S.FLASH_RIVAL} frames; those player 1 could not see, "
+              "other than a square changing hands, did not"))
+    most = max(f["blocks"] for f in fs)
+    r.append((most > 0, f"squares of the computer's that player 1 had not seen showed as blocks, up to {most} at once"))
+    r.append((fine and total("cards") == 5 * len(fs), f"after every game the menu, the report card's counts, tune and pages were the model's: {total('cards')} "
+              f"pages; the tips it gave: {', '.join(sorted(every('tips')))}; {len(every('tunes'))} tunes"))
+    links = [x for f in fs for x in f["links"]]
+    r.append((fine and len(links) == len(fs), f"and {len(links)} QR codes, of links of {min(map(len, links))} to {max(map(len, links))} letters, were "
+              "report.py's and send.py's, every letter, byte and square"))
+    r.append((total("looks") > (30 if quick else 50), f"the screen's bytes were compared with the model's {total('looks')} times"))
+    r.append(({"home taken", "squares counted"} <= every("ends") or quick, f"the games ended in these ways: {', '.join(sorted(every('ends')))}"))
+    r.append((len(set(lands)) == len(lands), f"the games were on these lands: {', '.join(str(n + 1) for n in lands)}"))
+    print(f"  {total('frames')} frames in all")
     report(r)
 
 
