@@ -16,6 +16,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 - **Pictures in the game.** The pictures in the squares (hill, wood, water, farm, mine, fort, home) were drawn as text by a model.
 - **Pictures.** The painting at the top of the web page was made by a generative image model. [`art/README.md`](art/README.md) has the prompt.
 - **Sound.** Chose the numbers of the sounds: a tap, a buzz when the rival takes a square, and the three short tunes at the end of a game.
+- **The report of a game.** Worked out how to put every move of a game in one link, in [`game-colour/tools/report.py`](game-colour/tools/report.py). The page that opens it is in the [reports](https://github.com/retroverse-studios/reports) repo. The cartridge does not make the code yet.
 - **The report card.** Proposed what the card at the end of a game counts and the one tip it gives, wrote its rules in the Python model, and set the numbers at which each tip appears by looking at what the model's players get.
 - **The tabletop set.** Wrote the program ([`tabletop/make.py`](tabletop/make.py)) that draws the board-game version from the game's own tables: the 3D files of the five pieces, a land tile and the board, the printable board, lands and counters, and the rule book, whose text the models also wrote.
 
