@@ -147,7 +147,7 @@ def strategy_examples(doc):
 
 # ---- the manual ----
 
-TIPS = [('NEVER IDLE', 'You ended 3 or more turns with nothing done, though your store could pay for a claim or a farm'), ('LOOK AROUND', 'You skipped 5 or more looks, and more than you took'), ('BUILD FORTS', 'You lost 3 or more squares over the number you took'), ('FARM PLAINS', '3 or more of your farms are off the plain'), ('MINE HILLS', '3 or more of your mines are off the hill'), ('SPEND GOLD', '20 or more gold was left in your store'), ('MORE MINES', '40 or more food was left. Food only pays for claims, so that much means too many farms'), ('WELL PLAYED, or TRY AGAIN', 'None of those')]
+TIPS = [('NEVER IDLE', 'You ended 3 or more turns with nothing done, when there was something you could have done'), ('LOOK AROUND', 'You skipped 5 or more looks, and more than you took'), ('BUILD FORTS', 'You lost 3 or more squares over the number you took'), ('FARM PLAINS', '3 or more of your farms are off the plain'), ('MINE HILLS', '3 or more of your mines are off the hill'), ('SPEND GOLD', '20 or more gold was left in your store'), ('MORE MINES', '40 or more food was left. Food only pays for claims, so that much means too many farms'), ('WELL PLAYED, or TRY AGAIN', 'None of those')]
 
 
 def manual_pdf():
@@ -288,11 +288,15 @@ def manual_pdf():
     doc.para("Red wants the marked blue square. Red holds two squares, so nothing is added for its size.")
     strategy_examples(doc)
 
-    need(95)
+    need(160)
     doc.head("When the game is over")
     doc.para("A short tune plays: rising if you won, falling if the computer did. The fog lifts and the board "
-             "stays to look at. Press fire for your report card. Push the stick for its second page, and again "
-             "for the rival's two. Fire or SELECT goes to the title.")
+             "stays to look at. Press fire for the menu. Up and down choose a line, and fire does it.")
+    doc.table([("The menu", "What it does"),
+               ("REPORT CARD", "Your card. Push the stick for its second page, and again for the rival's two"),
+               ("QR CODE", "A square code that opens the game on your phone. It takes a few seconds to draw"),
+               ("NEW GAME", "The title, to start another game")], (30, W - 30))
+    doc.para("Fire on the card or the code comes back to the menu. SELECT or RESET goes to the title.")
     y = doc.get_y() + 1
     doc.image(os.path.join(ASSETS, "card.png"), 12, y, W)
     doc.set_y(y + W * 424 / 1296 + 1)
@@ -301,7 +305,7 @@ def manual_pdf():
     doc.ln(1)
     doc.table([("Line", "What it counts"),
                ("LOOKED 0/21", "Turns with a look round, of the turns that still had something to find"),
-               ("IDLE", "Turns you ended with nothing done, when your store could pay for a claim or a farm"),
+               ("IDLE", "Turns you ended with nothing done, when there was something you could have done"),
                ("RICH 0/0", "Farms on plain and mines on hill, of all the farms and mines you built"),
                ("SQUARES", "The squares you held at the end"),
                ("LOST", "Squares the other realm took from you"),
@@ -310,6 +314,21 @@ def manual_pdf():
     need(70)
     doc.para("The yellow line on the first page is one thing to try next time: the first of these that fits.")
     doc.table([("It says", "When")] + TIPS, (40, W - 40))
+
+    need(105)
+    doc.head("The report on your phone")
+    doc.para("Choose QR CODE and point your phone's camera at the square code. Your game opens as a page of "
+             "history, with a map that plays every turn again. You can name it, print it and save it. The whole "
+             "report is in the link the code holds. Saved games stay in that browser, on that device, and "
+             "nowhere else.")
+    y = doc.get_y() + 1
+    doc.image(os.path.join(ASSETS, "code.png"), 12, y, 70)
+    doc.set_y(y + 70 * 424 / 640 + 1)
+    doc.set_font("Helvetica", "", 7.5)
+    doc.multi_cell(W, 3.6, "This one works. It is from a game a program lost.", align="L")
+    doc.ln(1)
+    doc.para("Eight Realms is a book of tactics and strategy: eight games, the turn each was really won, and what "
+             "each habit is worth. It is at stake-and-claim.retroverse.studio/eight-realms.html")
 
     need(60)
     doc.head("The rival")

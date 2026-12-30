@@ -4,7 +4,7 @@ Paper to go with the cartridge. Download them from [the page](https://stake-and-
 
 | File | What |
 | --- | --- |
-| `manual.pdf` | The manual, 9 A5 pages: starting, the screen, the pictures, a turn, the controls, every price, a way to start with three example boards, the rival, and "About this cartridge" |
+| `manual.pdf` | The manual, 12 A5 pages: starting, the screen, the pictures, a turn, the controls, every price, a way to start with three example boards, the menu after a game, the report on your phone, the rival, and "About this cartridge" |
 | `reference.pdf` | A quick reference card, A4, two sides. It serves the cartridge and the tabletop set |
 | `atlas.pdf` | The 32 lands on one A4 sheet, with their names and counts of plain, hill, wood and water |
 | `label.pdf` | A main label, 69.8 by 85.7 mm, and an end label, 69.8 by 14.3 mm, each with 3.2 mm of bleed and cut marks |

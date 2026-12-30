@@ -26,6 +26,7 @@ KIT_NO_CELLS        = 1
 KIT_NO_HELP         = 1
 KIT_NO_DOTS         = 1
 KIT_KEEP_SELECT     = 1
+KIT_SCANLINES       = 1         ; the words under the QR code are steady: the only picture here that is the kit's own
 
         include "kit_defs.inc"
         include "consts.inc"

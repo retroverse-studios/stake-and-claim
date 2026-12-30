@@ -100,7 +100,7 @@ table.rules th, table.rules td { text-align:left; padding:.4rem .7rem .4rem 0; b
 table.rules th { color:var(--soft); font-size:.85rem; letter-spacing:.1em; text-transform:uppercase; font-weight:700; }
 table.rules td:first-child { font-weight:700; white-space:nowrap; }
 .two { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.5rem; align-items:start; max-width:46rem; }
-@media (max-width:820px) { .two { grid-template-columns:1fr; } }
+@media (max-width:820px) { .two { grid-template-columns:minmax(0,1fr); } table.rules td:first-child { white-space:normal; } }
 </style>
 </head>
 <body>
@@ -216,13 +216,23 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
     <li><b>Watch the bar at the top.</b> If no home falls, squares decide it at turn 40.</li>
   </ol>
 
-  <h3>The report card</h3>
-  <p>When a game ends a short tune plays, rising if you won and falling if the computer did. The fog lifts and the board stays to look at. Press fire for your report card. Push the stick for its second page, and again for the rival's two. Fire or SELECT goes to the title.</p>
+  <p>For more, read <a href="eight-realms.html"><em>Eight Realms</em></a>, a book of tactics and strategy: eight games, the turn each was really won, and what each habit is worth.</p>
+
+  <h3>When the game is over</h3>
+  <p>When a game ends a short tune plays, rising if you won and falling if the computer did. The fog lifts and the board stays to look at. Press fire for the menu.</p>
+  <table class="rules">
+    <tbody>
+      <tr><td><b>REPORT CARD</b></td><td>Your card. Push the stick for its second page, and again for the rival's two.</td></tr>
+      <tr><td><b>QR CODE</b></td><td>A square code that opens the game on your phone. It takes a few seconds to draw.</td></tr>
+      <tr><td><b>NEW GAME</b></td><td>The title, to start another game.</td></tr>
+    </tbody>
+  </table>
+  <p>Up and down choose a line, and fire does it. Fire on the card or the code comes back to the menu. SELECT or RESET goes to the title.</p>
   <figure><img src="assets/card.png" alt="The two pages of a report card. First: RED LOST, LOOKED 0/21, IDLE 19, RICH 0/0, and in yellow NEVER IDLE. Second: HOME TAKEN, SQUARES 1, LOST 2, FOOD 43 +2, GOLD 24 +2."><figcaption>The two pages of a card, from an emulator. In this game red ended nearly every turn with nothing done.</figcaption></figure>
   <table class="rules">
     <tbody>
       <tr><td><b>LOOKED 0/21</b></td><td>Turns with a look round, of the turns that still had something to find.</td></tr>
-      <tr><td><b>IDLE</b></td><td>Turns you ended with nothing done, when your store could pay for a claim or a farm.</td></tr>
+      <tr><td><b>IDLE</b></td><td>Turns you ended with nothing done, when there was something you could have done.</td></tr>
       <tr><td><b>RICH 0/0</b></td><td>Farms on plain and mines on hill, of all the farms and mines you built.</td></tr>
       <tr><td><b>SQUARES</b></td><td>The squares you held at the end.</td></tr>
       <tr><td><b>LOST</b></td><td>Squares the other realm took from you.</td></tr>
@@ -232,7 +242,7 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
   <p>The yellow line is one thing to try next time: the first of these that fits.</p>
   <table class="rules">
     <tbody>
-      <tr><td><b>NEVER IDLE</b></td><td>You ended 3 or more turns with nothing done, though your store could pay for a claim or a farm.</td></tr>
+      <tr><td><b>NEVER IDLE</b></td><td>You ended 3 or more turns with nothing done, when there was something you could have done.</td></tr>
       <tr><td><b>LOOK AROUND</b></td><td>You skipped 5 or more looks, and more than you took.</td></tr>
       <tr><td><b>BUILD FORTS</b></td><td>You lost 3 or more squares over the number you took.</td></tr>
       <tr><td><b>FARM PLAINS</b></td><td>3 or more of your farms are off the plain.</td></tr>
@@ -242,6 +252,10 @@ table.rules td:first-child { font-weight:700; white-space:nowrap; }
       <tr><td><b>WELL PLAYED, or TRY AGAIN</b></td><td>None of those.</td></tr>
     </tbody>
   </table>
+
+  <h3>The report on your phone</h3>
+  <p>Choose QR CODE and point your phone's camera at the square code. Your game opens as <a href="https://reports.retroverse.studio/stake-and-claim/samples.html">a page of history</a>, with a map that plays every turn again. You can name the game, print it and save it. The whole report is in the link the code holds. Saved games stay in that browser, on that device, and nowhere else.</p>
+  <figure style="max-width:30rem"><img src="assets/code.png" alt="A square QR code on a pale ground, with POINT YOUR PHONE AT THIS and FIRE: BACK under it"><figcaption>This one works. It is from a game a program lost.</figcaption></figure>
 
   <h3>The rival</h3>
   <p>On the title screen choose SETTINGS and press fire. Push up or down to choose a line, and left or right to change it. One small figure is you against the computer, at EASY, NORMAL or HARD. Two figures are two people, with the joystick passed between you. FOG OFF shows both sides the whole land from the start. There are 32 lands, each with a name. Fire goes back to the title, and START begins.</p>
