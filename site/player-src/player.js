@@ -68,6 +68,8 @@ function mount({ canvas, rom, worker, keys, onState, phosphor }) {
     solid(on) { panel().difficultyPlayer1().toggle(!on); },
     // Sound off sets the volume to nothing; the game plays on as before.
     sound(on) { s.setVolume(on ? VOLUME : 0); },
+    // "Open my report", when there is a finished game: report-button.js, made in the reports repo (button/).
+    report(el, className) { if (window.ReportButton) window.ReportButton.watch({ stellerator: s, rom: bytes, base: 'player/', el, className }); },
     resize() { s.resize(); },
     async stop() { await s.stop(); say('stopped'); },
   };

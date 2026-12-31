@@ -22,7 +22,7 @@ Some people in the Atari 2600 scene would rather not play or support games made 
 
 - **The printed extras.** Wrote the program ([`extras/make.py`](extras/make.py)) that draws the manual, the quick reference card, the atlas of the 32 lands, the cartridge label and the box front, and wrote their text. The label and box front use the painting. The models also devised the solo rival of the tabletop set, a rule one person follows with a die, and the program that tried it ([`tabletop/solo.py`](tabletop/solo.py)).
 
-- **Site.** Built the web page in [`site/`](site/), and set up its browser player from the one this studio's other games use.
+- **Site.** Built the web page in [`site/`](site/), and set up its browser player from the one this studio's other games use. The "Open my report" button in the browser player, which takes the same letters from the cartridge's memory, was written with generative AI models too. Its code is in the [reports](https://github.com/retroverse-studios/reports/tree/main/button) repo.
 - **The study book.** Wrote [*Eight Realms*](https://stake-and-claim.retroverse.studio/eight-realms.html) and the programs that measure what it says, in the [reports](https://github.com/retroverse-studios/reports) repo. Michael asked for it, and looked at it before it was published.
 
 More than one model may be used as the work goes on.
